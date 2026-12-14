@@ -6,6 +6,10 @@ The playable build starts in the first room and runs through the final bell. Sub
 
 The full kit suite passed all 14 cases. An input-driven run crossed all eight rooms and restarted. Chromium checks covered the opening at 812×375, 1366×768 and 1920×1080, a reload after the first door, and saved preferences. The macOS export passed local signature verification and headless startup.
 
-Next evidence needed is an uncoached player’s first climb. Which room made them want to try again, and where did they lose the thread?
+## Runner study · 15 December
+
+Kiril reopened the character and scenery direction. [Compare the two runners in motion](decisions.md#art-review--15-december-2026). The standalone Mac study runs one room with Tab switching between Courier and Warden. A change during a jump keeps the position, clock and live recording. The study passed the input check on the exported game data. Both looks were checked at all three window sizes.
+
+The eight-room campaign still uses the previous art. Choose a runner and glass colour from the real game captures before applying the look to the other rooms.
 
 Private playtest. AI-assisted implementation and art are excluded by [GWJ #100](https://itch.io/jam/godot-wild-jam-100).

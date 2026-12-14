@@ -8,9 +8,32 @@
 - “try out different things and we can playtest and try and zoom in on 1.” The separate dial exercise was confusing. Keep the runner and the effect of every action visible in one room.
 - “Push it closer to #5 with a larger runner and flowing scarf.” Keep the deep gold hood, two bright eyes and a trailing scarf on both the live runner and the cyan echoes.
 
-## In-engine direction · 15 December 2026
+## Art review · 15 December 2026
 
-The chosen illustration and Kiril’s runner correction guide this build. The revised in-engine captures await a playtest verdict.
+Kiril rejected the first playtest’s inconsistent art and the runner and scarf. The 3.2× sprite, separate vector ribbon and fine painted stone use competing pixel sizes. Both studies below use the same jump in *A pair of hands*. The campaign awaits a pick.
+
+| A · Courier | B · Warden |
+| --- | --- |
+| 640×360. Low sprint, raised knee, amber glass. | 480×270. Upright run, pleated cloak, moonlit glass. |
+
+![A and B in motion, with the same inputs](runner-study.gif)
+
+The Mac study opens in that room. Tab changes the look in place. E saves an echo for the lap. This study has its own app identity and keeps progress in memory.
+
+1. Courier adapts the run from [STAEL’s Adventurer Hero](https://stael-l.itch.io/adventurer-hero) and boots from [AU_pixel’s HEROES99](https://au-pixel.itch.io/heroes99-demochar).
+2. Warden adapts the cloak and movement from [Oliveira’s Dark Hooded Warrior](https://oliveiramiro2.itch.io/dark-hooded-warrior-pixel-art-player-character-free-2d-sprite).
+3. Start with the #5 silhouette. Give the hood a clean contour and keep the face in shadow.
+4. Anchor cloth at the collar, with shaded folds, a forked end and visible follow-through.
+5. Keep the hero and echoes on the same poses. Compare against ONE MORE HIT’s bold silhouette.
+6. Rasterize the entire room to a single native grid per option. Use nearest scaling on the final scene.
+7. Cluster the stone in indigo and push the tower back like Little Necromancer.
+8. Keep brass below hero gold in brightness. Use cyan for the replay and its circuit.
+9. Match dark silhouette edges, top-left light and a shared palette across every object. Avoid a gridded substitute face or a drawn-on stripe.
+10. Inspect identical side-view play at rest, sprint, turn, jump and landing with one consistent HUD. Gate the rest of the rooms on Kiril’s real-engine pick.
+
+## First playtest · Superseded
+
+The rejected first pass used the following settings.
 
 - **Frame.** Fixed side view, 960 × 540 canvas, 1280 × 720 window, aspect kept, nearest filtering. The runner is about 82 canvas pixels tall. A recorded hood is a landing surface only when its cyan edge is visible.
 - **Art.** Hooded Wanderer Lite in `assets/art/wanderer.png` under the [included license](../assets/art/wanderer-license.txt). Preserve the pack’s one-pixel outline and running poses. Wardrobe recolours both casts and stitches the deeper cowl into each pose. The scarf follows fifteen prior shoulder positions. The large painted clock and atlases sit behind the actors.
