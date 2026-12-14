@@ -157,7 +157,7 @@ func echo_ladder() -> void:
 	travel(480)
 	travel(352,true)
 	travel(352,true)
-	check(sim.pos.y==300,"Stack the two recordings")
+	check(sim.pos.y==284,"Stack the two recordings")
 	travel(166,true)
 	travel(94)
 	check(sim.finished,"A stack should reach the door")

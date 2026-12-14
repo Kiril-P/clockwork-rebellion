@@ -226,9 +226,9 @@ func _scarf(base: Vector2, pose: int, track: Recording, frame: int, ghost: bool,
 	var shade := Color("129aa8") if ghost else Color("ad4c0c")
 	var body := Color("43edf1") if ghost else Color("ffac13")
 	var rim := Color("ceffff") if ghost else Color("fff096")
-	var phase := age * 4.1
+	var phase := age * 5.2
 	if ghost:
-		phase = frame * 0.073
+		phase = frame * 0.087
 	for i in 16:
 		var ratio := i / 15.0
 		var lag := Vector2.ZERO
@@ -236,13 +236,13 @@ func _scarf(base: Vector2, pose: int, track: Recording, frame: int, ghost: bool,
 			var past := track.sample(maxi(frame-i,0))
 			var now := track.sample(frame)
 			lag = track.feet[past] - track.feet[now]
-		var wave := sin(phase-5.8*ratio) * (2+ratio*5) if not reduced else 0.0
-		var dx := -direction * (ratio*37.0) + lag.x*0.54
+		var wave := sin(phase-7.8*ratio) * (2+ratio*7) if not reduced else 0.0
+		var dx := -direction * (ratio*49.0) + lag.x*0.49
 		var dy := wave + clampf(lag.y*0.18,-10,12) + 10*ratio
 		if absf(lag.x) > 1:
 			dy -= 14*ratio
 		centers.append((knot + Vector2(dx,dy)).round())
-		var half := 5.7 - 2*ratio
+		var half := 6.5 - 1.8*ratio
 		if i >= 13:
 			half *= (16-i) / 3.0
 		edges.append(Vector2(0,half))
@@ -264,7 +264,8 @@ func _actor(at: Vector2, signed_pose: int, track: Recording, ghost: bool, on_swi
 	var height := 31 if f < 14 else (29 if f < 24 else 27)
 	var color := MINT if ghost else GOLD
 	_light(p-Vector2(0,28),111,Color(color, 0.3*opacity if ghost else 0.14*opacity))
-	_scarf(p,signed_pose,track,run.frame_index(),ghost,opacity)
+	var scarf_frame := run.memory_frame if track == run.winder else run.frame_index()
+	_scarf(p,signed_pose,track,scarf_frame,ghost,opacity)
 	var direction := signi(signed_pose)
 	draw_set_transform(p,0, Vector2(direction,1))
 	var scale_factor := SIZE
@@ -388,7 +389,7 @@ func _draw() -> void:
 		var j := ghost.sample(t)
 		_actor(ghost.feet[j],ghost.pose(t),ghost,true,ghost.switches[j]!=0)
 		if run.room.solid_echoes:
-			var top := ghost.feet[j] - Vector2(0,74)
+			var top := ghost.feet[j] - Vector2(0,ClockRun.ECHO_HEIGHT)
 			draw_line(top-Vector2(23,0),top+Vector2(23,0),MINT,3)
 	if not reduced:
 		for i in trail.size():

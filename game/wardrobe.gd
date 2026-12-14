@@ -12,6 +12,25 @@ const CYAN := {
 	"a06a3c": "2fa6b6", "cc8a2c": "42cccc", "ffd25e": "fff9c9",
 }
 
+# Stitch a deeper cowl into the wanderer's hood. These are colour indices
+# from the same sheet so the scarf, lining and eyes share both dyes.
+const COWL := [
+	".....iiii.....",
+	"...iihhhhii...",
+	"..ihhyyyyyhi..",
+	".ihyyysyyyyhi.",
+	".iyysyyiiiiii.",
+	"iyyysyiffffffi",
+	"iysyyiifEffEfi",
+	"isyyysifEffEfi",
+	".issyyifEffEfi",
+	"..issssiiiiii.",
+]
+const THREAD := {
+	"i": "1f1a2e", "h": "8fb4f0", "y": "4f77d1", "s": "2d4a96",
+	"f": "3a2f45", "E": "7ff0ff"
+}
+
 var gold: Texture2D
 var cyan: Texture2D
 var halo: Texture2D
@@ -39,7 +58,7 @@ func _dye(palette: Dictionary) -> Texture2D:
 		atlas.decompress()
 	atlas.convert(Image.FORMAT_RGBA8)
 	# Keep the pack's walk and jump silhouettes, omitting the held prop.
-	for f: int in [0, 1, 2, 3, 8, 9, 10, 11, 12, 13, 20, 21, 24, 25]:
+	for f: int in [0, 1, 2, 3, 8, 9, 10, 11, 12, 13, 20, 24]:
 		var origin := Vector2i((f % 8) * 32, (f / 8) * 32)
 		for y in 32:
 			for x in 32:
@@ -53,4 +72,13 @@ func _dye(palette: Dictionary) -> Texture2D:
 					atlas.set_pixelv(p, Color.TRANSPARENT)
 				elif palette.has(color.to_html(false)):
 					atlas.set_pixelv(p, Color(palette[color.to_html(false)]))
+		var bob := 1 if f in [2,3,9,12] else 0
+		var brow := 0 if f == 24 else (3 if f == 20 else 5 + bob)
+		for y in COWL.size():
+			for x in COWL[y].length():
+				var stitch: String = COWL[y][x]
+				if stitch == ".":
+					continue
+				var dye: String = THREAD[stitch]
+				atlas.set_pixelv(origin + Vector2i(x+5,y+brow), Color(palette.get(dye,dye)))
 	return ImageTexture.create_from_image(atlas)

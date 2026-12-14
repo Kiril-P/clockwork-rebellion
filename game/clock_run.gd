@@ -6,6 +6,7 @@ const GRAVITY := 1740.0
 const JUMP := 670.0
 const TAP_JUMP := 595.0
 const HAND_WIDTH := 126.0
+const ECHO_HEIGHT := 82.0
 const DT := 1.0 / 60.0
 const FOOT := 9.0
 const MAX_COPIES := 2
@@ -128,7 +129,7 @@ func _surfaces(tick: int) -> Array[Vector3]:
 	if room.solid_echoes:
 		for echo in history:
 			var foot := echo.feet[echo.sample(tick)]
-			platforms.append(Vector3(foot.x-23, foot.y-74, 46))
+			platforms.append(Vector3(foot.x-23, foot.y-ECHO_HEIGHT, 46))
 	if room.clock_ride and door_open:
 		var hand := hand_at(tick)
 		platforms.append(Vector3(hand.x-HAND_WIDTH/2,hand.y,HAND_WIDTH))
