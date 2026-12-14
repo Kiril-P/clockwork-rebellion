@@ -300,19 +300,39 @@ func _hud() -> void:
 		else:
 			_word("You left someone behind.",Vector2(480,523),27,WHITE)
 	elif run.room.solid_echoes:
-		if run.history.is_empty():
+		if run.floor_index == 1:
+			_word("Reach the door",Vector2(480,523),26,GOLD)
+		elif run.history.is_empty():
 			_word("You can stand on an echo.   E   Leave one here",Vector2(480,523),24,MINT)
+		elif run.floor_index >= run.room.stone.size():
+			if chapter == 4 and run.history.size() == 1:
+				_word("E   Leave this echo on the first",Vector2(480,523),24,MINT)
+			elif chapter != 4 or run.floor_index == run.room.stone.size()+1:
+				_word("Jump to the balcony",Vector2(480,523),26,GOLD)
 		elif chapter == 4 and run.history.size() == 1:
 			_word("E   Leave another echo        Backspace   Undo        H   Hint", Vector2(480,523),23,WHITE)
 		else:
 			_word("SPACE   Jump onto an echo        R   Reset        H   Hint", Vector2(480,523),23,WHITE)
 	elif run.room.clock_ride and run.door_open and not run.contacts:
-		_word("Ride the clock hand",Vector2(480,523),26,MINT)
+		if run.floor_index == run.room.stone.size():
+			_word("Jump when the hand nears the door",Vector2(480,523),25,GOLD)
+		elif run.floor_index == 1:
+			_word("Reach the door",Vector2(480,523),26,GOLD)
+		else:
+			_word("Catch the hand as it passes six",Vector2(480,523),25,MINT)
 	elif run.room.lift.z > 0 and run.contacts:
 		var action := "Hold until the lift is down" if run.lift_y < run.room.low_stop else "Step off to raise the lift"
 		_word(action,Vector2(480,523),26,GOLD)
+	elif run.room.lift.z > 0 and run.floor_index >= 1:
+		if run.floor_index == 1:
+			_word("Reach the door",Vector2(480,523),26,GOLD)
+		elif run.lift_y <= run.room.lift.y + 32:
+			_word("Jump to the balcony",Vector2(480,523),26,GOLD)
 	elif run.room.lift.z > 0 and not run.history.is_empty():
-		_word("Wait for the lift, then jump aboard.      R   Reset",Vector2(480,523),24,MINT)
+		if run.active and run.history[0].sample(run.time)==run.history[0].feet.size()-1:
+			_word("R   Record a longer stop on the switch",Vector2(480,523),24,WHITE)
+		else:
+			_word("Wait for the lift, then jump aboard.      R   Reset",Vector2(480,523),24,MINT)
 	elif run.room.lift.z > 0 and not run.recording.touched:
 		_word("Lower the lift with the switch.      H   Hint",Vector2(480,523),25,WHITE)
 	elif run.room.lift.z > 0 and run.recording.touched and run.history.is_empty():
