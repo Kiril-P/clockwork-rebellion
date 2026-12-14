@@ -18,7 +18,7 @@ Kiril rejected the first playtest’s inconsistent art and the runner and scarf.
 
 ![A and B in motion, with the same inputs](runner-study.gif)
 
-The Mac study opens in that room. Tab changes the look in place. E saves an echo for the lap. This study has its own app identity and keeps progress in memory.
+Open [the study scene](../tests/runner_study/compare.tscn) in Godot and press F6, or open the standalone Mac study. Tab changes the look in place, even mid-jump. E saves an echo for the lap. The study keeps progress in memory.
 
 1. Courier adapts the run from [STAEL’s Adventurer Hero](https://stael-l.itch.io/adventurer-hero) and boots from [AU_pixel’s HEROES99](https://au-pixel.itch.io/heroes99-demochar).
 2. Warden adapts the cloak and movement from [Oliveira’s Dark Hooded Warrior](https://oliveiramiro2.itch.io/dark-hooded-warrior-pixel-art-player-character-free-2d-sprite).
@@ -29,7 +29,7 @@ The Mac study opens in that room. Tab changes the look in place. E saves an echo
 7. Cluster the stone in indigo and push the tower back like Little Necromancer.
 8. Keep brass below hero gold in brightness. Use cyan for the replay and its circuit.
 9. Match dark silhouette edges, top-left light and a shared palette across every object. Avoid a gridded substitute face or a drawn-on stripe.
-10. Inspect identical side-view play at rest, sprint, turn, jump and landing with one consistent HUD. Gate the rest of the rooms on Kiril’s real-engine pick.
+10. Inspect identical side-view play at rest, sprint, turn, jump and landing with one consistent HUD. Wait for Kiril to choose the runner and clock glass before applying the look to the campaign.
 
 ## First playtest · Superseded
 

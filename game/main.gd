@@ -2,7 +2,7 @@ extends Node2D
 
 var sound := TowerAudio.new()
 var tower := Chamber.tower()
-var view := TowerView.new()
+var view: TowerView
 var room_index := 0
 var run: ClockRun
 var jump_queued := false
@@ -17,6 +17,7 @@ var carried_axis := 0
 func _ready() -> void:
 	add_to_group("kit_sim")
 	Kit.sim_version = 3
+	view = TowerView.new()
 	add_child(sound)
 	add_child(view)
 	file = Kit.user_root.path_join("tower-v1.sav")
@@ -40,8 +41,12 @@ func _notification(what: int) -> void:
 
 
 func enter(index: int) -> void:
+	_begin_lap(index, ClockRun.new(tower[index], save.first))
+
+
+func _begin_lap(index: int, lap: ClockRun) -> void:
 	room_index = index
-	run = ClockRun.new(tower[index], save.first)
+	run = lap
 	ending = false
 	view.ending = false
 	view.stopped = false

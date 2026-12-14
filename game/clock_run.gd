@@ -210,12 +210,16 @@ func _move(axis: float, jump: bool, held: bool) -> void:
 				cue.emit("land")
 			velocity.y = 0
 
+	_animate_step(absf(pos.x - prev.x))
+
+
+func _animate_step(distance: float) -> void:
 	if floor_index == -1:
 		live_pose = 21 if velocity.y < 0 else 25
 	elif absf(velocity.x) > 1:
-		stride += absf(pos.x - prev.x)
+		stride += distance
 		live_pose = 9 + int(stride / 17) % 6
-		if int(stride / 51) != int((stride - absf(pos.x - prev.x)) / 51):
+		if int(stride / 51) != int((stride - distance) / 51):
 			cue.emit("step")
 	else:
 		live_pose = 1 + (time / 13) % 4

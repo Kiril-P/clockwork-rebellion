@@ -8,7 +8,7 @@ The full kit suite passed all 14 cases. An input-driven run crossed all eight ro
 
 ## Runner study · 15 December
 
-Kiril reopened the character and scenery direction. [Compare the two runners in motion](decisions.md#art-review--15-december-2026). The standalone Mac study runs one room with Tab switching between Courier and Warden. A change during a jump keeps the position, clock and live recording. The study passed the input check on the exported game data. Both looks were checked at all three window sizes.
+Kiril reopened the character and scenery direction. [Compare the two runners in motion](decisions.md#art-review--15-december-2026). The standalone Mac study runs one room with Tab switching between Courier and Warden. A change during a jump keeps the position, clock and live recording. The study passed the input check on the exported game data. Both looks were checked at all three window sizes. To compare in the editor, open `tests/runner_study/compare.tscn` and press F6.
 
 The eight-room campaign still uses the previous art. Choose a runner and glass colour from the real game captures before applying the look to the other rooms.
 

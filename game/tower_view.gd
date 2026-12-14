@@ -22,6 +22,9 @@ const FULL := Rect2(0, 0, 960, 540)
 const GLASS := ["d7e2ee", "f7d8b7", "d7e2ee", "b3e4dd", "b4c7f7", "e7cbce", "c0b9ec", "7aa7bb"]
 
 var clothes := Wardrobe.new()
+var sky := SKY
+var glass_tint := Color.WHITE
+var wheel_colors := ["615677", "9b7990", "815e73", "564466", "674f6b"]
 var run: ClockRun
 var age := 0.0
 var door_glow := 0.0
@@ -48,6 +51,7 @@ var rescued_at := -1.0
 func show_room(sim: ClockRun, index: int) -> void:
 	run = sim
 	chapter = index
+	glass_tint = Color(GLASS[chapter])
 	door_glow = float(run.door_open)
 	entered = age
 	rescued_at = -1.0
@@ -78,6 +82,11 @@ func animate(dt: float) -> void:
 	warp = maxf(0, warp - dt * 3.6)
 	door_glow = move_toward(door_glow, float(run.door_open), dt * 5)
 	visited |= run.powered
+	_advance_trail()
+	queue_redraw()
+
+
+func _advance_trail() -> void:
 	if run.pos.distance_to(prior_pos) > 10:
 		if run.floor_index == -1:
 			trail.push_back(run.pos + Vector2(0, -17))
@@ -86,7 +95,6 @@ func animate(dt: float) -> void:
 		prior_pos = run.pos
 	elif not trail.is_empty():
 		trail.pop_front()
-	queue_redraw()
 
 
 func _light(at: Vector2, width: float, color: Color) -> void:
@@ -135,7 +143,7 @@ func _behind_glass(a: float) -> void:
 
 
 func _backdrop() -> void:
-	draw_texture_rect(SKY, FULL, false, Color(GLASS[chapter]))
+	draw_texture_rect(sky, FULL, false, glass_tint)
 	var turn := float(run.frame_index()) / Recording.LENGTH
 	if run.pulling_back:
 		var remaining := float(run.memory_frame) / maxi(1, run.winder.feet.size() - 1)
@@ -145,11 +153,11 @@ func _backdrop() -> void:
 	var a := age if not reduced else 0.0
 	if run.freed:
 		a = rescued_at
-	_gear(Vector2(111, 517), 218, a * 0.132, Color("615677"))
-	_gear(Vector2(826, 462), 213, -a * 0.132, Color("9b7990"))
-	_gear(Vector2(656, 492), 155, a * 0.183, Color("815e73"))
-	_gear(Vector2(525, 537), 137, -a * 0.23, Color("564466"))
-	_gear(Vector2(944, 192), 126, -a * 0.138, Color("674f6b"))
+	_gear(Vector2(111, 517), 218, a * 0.132, Color(wheel_colors[0]))
+	_gear(Vector2(826, 462), 213, -a * 0.132, Color(wheel_colors[1]))
+	_gear(Vector2(656, 492), 155, a * 0.183, Color(wheel_colors[2]))
+	_gear(Vector2(525, 537), 137, -a * 0.23, Color(wheel_colors[3]))
+	_gear(Vector2(944, 192), 126, -a * 0.138, Color(wheel_colors[4]))
 	_behind_glass(a)
 	var pivot := Vector2(480, 178)
 	var minute := TAU * turn
@@ -176,6 +184,10 @@ func _backdrop() -> void:
 			_light(p, 132, Color(1, 0.59, 0.21, 0.14 + 0.04 * sin(a * 2.7 + p.x)))
 
 
+func _stone_piece(rect: Rect2, clip: Rect2, tint := Color.WHITE) -> void:
+	draw_texture_rect_region(STONE, rect, clip, tint)
+
+
 func _stone(ledge: Vector3) -> void:
 	var grounded := ledge.y >= 379
 	var clip := ARCH if grounded else IVY
@@ -185,18 +197,21 @@ func _stone(ledge: Vector3) -> void:
 	var repeats := clampi(roundi(ledge.z / (126 if grounded else 97)), 1, 5 if grounded else 6)
 	var span := roundf(unit * repeats + 75)
 	var dest := Rect2(ledge.x, ledge.y - 1, ledge.z, height)
-	draw_texture_rect_region(STONE, dest, Rect2(clip.position, Vector2(span, clip.size.y)))
+	_stone_piece(dest, Rect2(clip.position, Vector2(span, clip.size.y)))
 	if grounded and ledge.y < 426:
-		draw_texture_rect_region(
-			STONE,
+		_stone_piece(
 			Rect2(ledge.x, ledge.y + height - 4, ledge.z, 120),
 			Rect2(clip.position, Vector2(span, clip.size.y)),
 			Color("575279")
 		)
 
 
+func _wire_height(index: int, _from: Vector2) -> float:
+	return 491.0 - 20 * index
+
+
 func _wire(index: int, from: Vector2, dest: Vector2, lit: bool) -> void:
-	var mid := 491.0 - 20 * index
+	var mid := _wire_height(index, from)
 	var bend := from.x + (98 if dest.x > from.x else -98)
 	var points := PackedVector2Array(
 		[
@@ -251,6 +266,10 @@ func _wire(index: int, from: Vector2, dest: Vector2, lit: bool) -> void:
 	if lit:
 		draw_polyline(points, Color(0.1, 1.0, 1.0, 0.12), 10)
 		_light(dest, 50, Color(0.2, 0.95, 1, 0.42))
+	_terminal(points, dest, lit)
+
+
+func _terminal(_points: PackedVector2Array, dest: Vector2, lit: bool) -> void:
 	draw_circle(dest, 8, INK)
 	draw_circle(dest, 6, GOLD)
 	draw_circle(dest, 4, MINT if lit else Color("2c2833"))
@@ -271,6 +290,10 @@ func _winding_chain() -> void:
 		_light(p - Vector2(0, 37), 188, Color(MINT, 0.5))
 		if not reduced:
 			_light(joint.lerp(end, fposmod(age, 1)), 55, Color(MINT, 0.9))
+
+
+func _socket(door: Vector2, side: int, index: int) -> Vector2:
+	return door + Vector2(side * (58 + index * 15), -47 - index * 23)
 
 
 func _machines() -> void:
@@ -308,7 +331,7 @@ func _machines() -> void:
 		var p := room.plates[i]
 		var lit := bool(run.powered & (1 << i))
 		var side := 1 if door.x < 480 else -1
-		var pin := door + Vector2(side * (58 + i * 15), -47 - i * 23)
+		var pin := _socket(door, side, i)
 		if room.lift.z > 0:
 			pin = Vector2(room.lift.x + 11, run.lift_y + 10)
 		_wire(i, p, pin, lit)
@@ -393,8 +416,7 @@ func _word(value: String, at: Vector2, size: int, color: Color, outline := 5) ->
 	draw_string(TYPE, base, value, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
 
 
-func _hud() -> void:
-	var start_age := age - entered
+func _header() -> void:
 	_word(run.room.title.to_upper(), Vector2(147, 39), 26, WHITE)
 	var clocks := "%.1f" % ((Recording.LENGTH - run.time) / 60.0) if not run.freed else "0.0"
 	_word(clocks + "s", Vector2(480, 41), 39, MINT)
@@ -403,6 +425,11 @@ func _hud() -> void:
 		draw_circle(Vector2(x, 29), 3, MINT)
 	if not run.room.rescue:
 		_word("ECHOES   %d / %d" % [run.history.size(), ClockRun.MAX_COPIES], Vector2(837, 39), 26, MINT)
+
+
+func _hud() -> void:
+	var start_age := age - entered
+	_header()
 	if notice_for > 0.0:
 		_word(notice, Vector2(480, 523), 26, GOLD)
 	elif hint:
@@ -499,6 +526,11 @@ func _hud() -> void:
 		_word("T   Ticking " + clock_volume + "        H   Hint during play", Vector2(480, 386), 22, WHITE)
 
 
+func _draw_trail() -> void:
+	for i in trail.size():
+		draw_circle(trail[i], 1.5 + i * 0.32, Color(GOLD, 0.25 + i * 0.09))
+
+
 func _draw() -> void:
 	if not run:
 		return
@@ -524,8 +556,7 @@ func _draw() -> void:
 			var top := run.echo_top(ghost, t)
 			draw_line(top - Vector2(23, 0), top + Vector2(23, 0), MINT, 3)
 	if not reduced:
-		for i in trail.size():
-			draw_circle(trail[i], 1.5 + i * 0.32, Color(GOLD, 0.25 + i * 0.09))
+		_draw_trail()
 	_actor(
 		run.pos, run.live_pose if run.active else -1 - (int(age * 4) % 4), run.recording, false, run.contacts != 0
 	)
