@@ -1,0 +1,311 @@
+class_name TowerView
+extends Node2D
+
+const SKY := preload("res://assets/art/belfry.png")
+const STONE := preload("res://assets/art/stone.png")
+const PARTS := preload("res://assets/art/works.png")
+const TYPE := preload("res://assets/art/jersey.ttf")
+const GEAR := Rect2(1076, 73, 388, 384)
+const HAND := Rect2(721, 531, 94, 458)
+const SWITCH := Rect2(1136, 766, 267, 124)
+const GATE := Rect2(95, 28, 342, 438)
+const OPEN := Rect2(598, 28, 344, 440)
+const IVY := Rect2(60, 311, 1416, 170)
+const ARCH := Rect2(60, 553, 1416, 228)
+const CAR := Rect2(86, 865, 1364, 125)
+const INK := Color("071229")
+const MINT := Color("76fcff")
+const GOLD := Color("ffdb83")
+const WHITE := Color("fff7db")
+const FULL := Rect2(0, 0, 960, 540)
+
+var clothes := Wardrobe.new()
+var run: ClockRun
+var age := 0.0
+var door_glow := 0.0
+var warp := 0.0
+var entered := 0.0
+var notice := ""
+var notice_for := 0.0
+var hint := false
+var stopped := false
+var muted := false
+var reduced := false
+var chapter := 0
+var visited := 0
+var blackout := 0.0
+var trail: Array[Vector2] = []
+var prior_pos := Vector2.ZERO
+
+
+func show_room(sim: ClockRun, index: int) -> void:
+	run = sim
+	chapter = index
+	door_glow = float(run.door_open)
+	entered = age
+	notice_for = 0.0
+	hint = false
+	warp = 0.0
+	visited = 0
+	trail.clear()
+	prior_pos = run.pos
+	queue_redraw()
+
+
+func flash(text: String, seconds := 1.8) -> void:
+	notice = text
+	notice_for = seconds
+
+
+func effect(name: String) -> void:
+	if name == "keep" or name == "rewind":
+		warp = 1.0
+		trail.clear()
+
+
+func animate(dt: float) -> void:
+	age += dt
+	notice_for = maxf(0, notice_for - dt)
+	warp = maxf(0, warp - dt * 3.6)
+	door_glow = move_toward(door_glow, float(run.door_open), dt * 5)
+	visited |= run.powered
+	if run.pos.distance_to(prior_pos) > 10:
+		if run.floor_index == -1:
+			trail.push_back(run.pos + Vector2(0, -17))
+			if trail.size() > 7:
+				trail.pop_front()
+		prior_pos = run.pos
+	elif not trail.is_empty():
+		trail.pop_front()
+	queue_redraw()
+
+
+func _light(at: Vector2, width: float, color: Color) -> void:
+	draw_texture_rect(clothes.halo, Rect2(at - Vector2.ONE * width / 2, Vector2.ONE * width), false, color)
+
+
+func _part(rect: Rect2, clip: Rect2, tint := Color.WHITE) -> void:
+	draw_texture_rect_region(PARTS, rect, clip, tint)
+
+
+func _gear(at: Vector2, diameter: float, angle: float, tint: Color) -> void:
+	draw_set_transform(at, angle)
+	_part(Rect2(-diameter/2, -diameter/2, diameter, diameter), GEAR, tint)
+	draw_set_transform(Vector2.ZERO)
+
+
+func _backdrop() -> void:
+	draw_texture_rect(SKY, FULL, false, Color("d7e2ee"))
+	var turn := float(run.time) / Recording.LENGTH
+	var a := age if not reduced else 0.0
+	_gear(Vector2(111,517), 218, a*0.132, Color("615677"))
+	_gear(Vector2(826,462), 213, -a*0.132, Color("9b7990"))
+	_gear(Vector2(656,492), 155, a*0.183, Color("815e73"))
+	_gear(Vector2(525,537), 137, -a*0.23, Color("564466"))
+	_gear(Vector2(944,192), 126, -a*0.138, Color("674f6b"))
+	var pivot := Vector2(480,178)
+	var minute := TAU * turn
+	if warp > 0 and not reduced:
+		minute -= pow(1.0 - warp,2) * TAU
+	draw_set_transform(pivot, -1.15 + chapter * PI / 6.0 + turn * PI/6.0)
+	_part(Rect2(-9,-85,18,94), HAND, Color("9e7a5a"))
+	draw_set_transform(pivot, minute)
+	_part(Rect2(-12,-115,24,128), HAND)
+	draw_set_transform(Vector2.ZERO)
+	if not reduced:
+		for i in 45:
+			var p := Vector2(fposmod(i*213.7 + 7.0*sin(a*0.46+i), 966), fposmod(i*91.7 - a*(2.5+i%6), 548))
+			var tint := Color(0.86,0.96,1.0,0.25+0.18*sin(a*1.1 + i))
+			draw_circle(p, 0.6 + (i%4)*0.27, tint)
+		for p in [Vector2(283,126),Vector2(678,126),Vector2(94,349)]:
+			_light(p, 132, Color(1,0.59,0.21,0.14+0.04*sin(a*2.7+p.x)))
+
+func _stone(ledge: Vector3) -> void:
+	var grounded := ledge.y >= 379
+	var clip := ARCH if grounded else IVY
+	var height := 117.0 if grounded else 56.0
+	# Repeat entire arches. Keep end caps aligned to the collision edge.
+	var unit := (clip.size.x - 75) / (5.0 if grounded else 6.0)
+	var repeats := clampi(roundi(ledge.z / (126 if grounded else 97)), 1, 5 if grounded else 6)
+	var span := roundf(unit * repeats + 75)
+	var dest := Rect2(ledge.x, ledge.y - 1, ledge.z, height)
+	draw_texture_rect_region(STONE, dest, Rect2(clip.position, Vector2(span, clip.size.y)))
+	if grounded and ledge.y < 426:
+		draw_texture_rect_region(STONE, Rect2(ledge.x,ledge.y+height-4,ledge.z,120), Rect2(clip.position,Vector2(span,clip.size.y)),Color("575279"))
+
+
+func _wire(index: int, from: Vector2, dest: Vector2, lit: bool) -> void:
+	var mid := 491.0 - 20*index
+	var bend := from.x + 98
+	var points := PackedVector2Array([from, from+Vector2(0,29), from+Vector2(6,35),
+			Vector2(bend-6, from.y+35), Vector2(bend,from.y+41), Vector2(bend,mid-6),
+			Vector2(bend+6,mid), Vector2(dest.x-7,mid), Vector2(dest.x,mid-7),dest])
+	if from.y > mid - 50.0:
+		points = PackedVector2Array([from,Vector2(from.x,mid-6),Vector2(from.x+6,mid),
+			Vector2(dest.x-7,mid),Vector2(dest.x,mid-7),dest])
+	if run.room.lift.z > 0:
+		points = PackedVector2Array([from,from+Vector2(0,36),from+Vector2(6,42),
+			Vector2(dest.x-6,from.y+42),Vector2(dest.x,from.y+36),dest])
+	draw_polyline(points, INK, 7.0)
+	draw_polyline(points, Color("7a685b") if not lit else Color("009cac"), 4)
+	draw_polyline(points, Color("cda262") if not lit else MINT, 1.6)
+	if lit:
+		draw_polyline(points, Color(0.1,1.0,1.0,0.12), 10)
+		_light(dest, 50, Color(0.2,0.95,1,0.42))
+	draw_circle(dest, 8, INK)
+	draw_circle(dest, 6, GOLD)
+	draw_circle(dest, 4, MINT if lit else Color("2c2833"))
+
+
+func _machines() -> void:
+	var room := run.room
+	var door := room.exit
+	if room.lift.z > 0:
+		var car := room.lift
+		for x in [car.x+10,car.x+car.z-10]:
+			draw_line(Vector2(x,car.y), Vector2(x,room.low_stop+20), Color("302736"), 7)
+			draw_line(Vector2(x,car.y), Vector2(x,room.low_stop+20), Color("a5814b"), 2)
+			_gear(Vector2(x,car.y),38,run.lift_y*0.03,Color("d4a869"))
+		draw_texture_rect_region(STONE, Rect2(car.x,run.lift_y-1,car.z,31), Rect2(CAR.position, Vector2(498,125)))
+	for ledge in room.stone:
+		_stone(ledge)
+	_part(Rect2(door.x-58,door.y-150,116,151),GATE)
+	if door_glow > 0:
+		_light(door-Vector2(0,61),239,Color(1.0,0.75,0.26,0.31*door_glow))
+		_part(Rect2(door.x-58,door.y-150,116,151),OPEN, Color(1,1,1,door_glow))
+	for i in room.plates.size():
+		var p := room.plates[i]
+		var lit := bool(run.powered & (1<<i))
+		var pin := door + Vector2(-58 - i*15, -47 - i*23)
+		if room.lift.z > 0:
+			pin = Vector2(room.lift.x+11,run.lift_y+10)
+		_wire(i,p,pin,lit)
+		var strength := 0.62 if lit else 0.16 + 0.09 * sin(age * 3)
+		_light(p-Vector2(0,4), 108, Color(0.12,1.0,1.0,strength))
+		_part(Rect2(p.x-39,p.y-(10 if lit else 15),78,17 if lit else 21), SWITCH, Color.WHITE if lit else Color("c7d7e7"))
+
+const SIZE := 3.2
+
+
+# Sample the same motion history as the echo. Each fold follows an older
+# shoulder position, so it catches up naturally when the player turns.
+func _scarf(base: Vector2, pose: int, track: Recording, frame: int, ghost: bool, opacity: float) -> void:
+	var direction := signi(pose)
+	var knot := base + Vector2(0, -47 if absi(pose) <= 14 else -44)
+	var centers := PackedVector2Array()
+	var edges := PackedVector2Array()
+	var shade := Color("129aa8") if ghost else Color("ad4c0c")
+	var body := Color("43edf1") if ghost else Color("ffac13")
+	var rim := Color("ceffff") if ghost else Color("fff096")
+	var phase := age * 4.1
+	if ghost:
+		phase = frame * 0.073
+	for i in 16:
+		var ratio := i / 15.0
+		var lag := Vector2.ZERO
+		if not reduced and not track.feet.is_empty():
+			var past := track.sample(maxi(frame-i,0))
+			var now := track.sample(frame)
+			lag = track.feet[past] - track.feet[now]
+		var wave := sin(phase-5.8*ratio) * (2+ratio*5) if not reduced else 0.0
+		var dx := -direction * (ratio*37.0) + lag.x*0.54
+		var dy := wave + clampf(lag.y*0.18,-10,12) + 10*ratio
+		if absf(lag.x) > 1:
+			dy -= 14*ratio
+		centers.append((knot + Vector2(dx,dy)).round())
+		var half := 5.7 - 2*ratio
+		if i >= 13:
+			half *= (16-i) / 3.0
+		edges.append(Vector2(0,half))
+	for i in range(1,centers.size()):
+		var a := centers[i-1]
+		var b := centers[i]
+		var e := edges[i-1]
+		var f := edges[i]
+		if a.x == b.x:
+			continue
+		draw_colored_polygon(PackedVector2Array([a-e,b-f,b+f,a+e]),Color(shade,opacity))
+		draw_colored_polygon(PackedVector2Array([a-e,b-f,b+f*0.48,a+e*0.48]),Color(body,opacity))
+		draw_line(a-e,b-f,Color(rim,opacity),2.1)
+
+
+func _actor(at: Vector2, signed_pose: int, track: Recording, ghost: bool, on_switch: bool, opacity := 1.0) -> void:
+	var p := at.round() - Vector2(0, 7 if on_switch else 0)
+	var f := absi(signed_pose)-1
+	var height := 31 if f < 14 else (29 if f < 24 else 27)
+	var color := MINT if ghost else GOLD
+	_light(p-Vector2(0,28),111,Color(color, 0.3*opacity if ghost else 0.14*opacity))
+	_scarf(p,signed_pose,track,run.frame_index(),ghost,opacity)
+	var direction := signi(signed_pose)
+	draw_set_transform(p,0, Vector2(direction,1))
+	var scale_factor := SIZE
+	var clip := Rect2((f % 8)*32, (f / 8)*32,32,32)
+	var rect := Rect2(-12*scale_factor, -height*scale_factor, 32*scale_factor,32*scale_factor)
+	var tex := clothes.cyan if ghost else clothes.gold
+	draw_texture_rect_region(tex, Rect2(rect.position+Vector2(0,2),rect.size),clip,Color(0,0,0,0.28*opacity))
+	draw_texture_rect_region(tex, rect,clip,Color(1,1,1,opacity*(0.89 if ghost else 1.0)))
+	draw_set_transform(Vector2.ZERO)
+
+
+func _word(value: String, at: Vector2, size: int, color: Color, outline := 5) -> void:
+	var base := (at - Vector2(TYPE.get_string_size(value,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x/2,0)).round()
+	draw_string_outline(TYPE,base,value,HORIZONTAL_ALIGNMENT_LEFT,-1,size,outline,INK)
+	draw_string(TYPE,base,value,HORIZONTAL_ALIGNMENT_LEFT,-1,size,color)
+
+
+func _hud() -> void:
+	var start_age := age - entered
+	_word(run.room.title.to_upper(),Vector2(147,39),26,WHITE)
+	var clocks := "%.1f" % ((Recording.LENGTH-run.time)/60.0)
+	_word(clocks+"s",Vector2(480,41),39,MINT)
+	for x in [393,567]:
+		draw_line(Vector2(x-22,29),Vector2(x+22,29),Color("5bbeca"),1.8)
+		draw_circle(Vector2(x,29),3,MINT)
+	_word("ECHOES   %d / 2" % run.history.size(),Vector2(837,39),26,MINT)
+	if notice_for > 0.0:
+		_word(notice,Vector2(480,523),26,GOLD)
+	elif hint:
+		_word(run.room.hint,Vector2(480,523),22,WHITE)
+	elif run.room.lift.z > 0 and run.contacts:
+		_word("Step off to raise the lift",Vector2(480,523),26,GOLD)
+	elif run.room.lift.z > 0 and run.recording.touched and run.history.is_empty():
+		_word("E   Save that route, then jump on the lift",Vector2(480,523),25,MINT)
+	elif run.contacts and run.history.size()<2:
+		_word("E   Leave echo",run.pos-Vector2(0,103),26,WHITE)
+		_word("Your echo will repeat this run.",Vector2(480,523),23,MINT)
+	elif run.door_open and run.room.door_mask!=0:
+		_word("Reach the door",Vector2(480,523),26,GOLD)
+	elif chapter == 0 and not run.active and not run.history.is_empty():
+		_word("Run right and jump. Your echo will hold the switch.", Vector2(480,523),24,MINT)
+	elif chapter==0 and run.history.is_empty():
+		_word("A  D   Move        SPACE   Jump        H   Hint", Vector2(480,523),25, WHITE)
+		if visited==0 and start_age>0.35:
+			_word("Stand here",run.room.plates[0]-Vector2(0,47+sin(age*3)*3),23,MINT)
+	else:
+		_word("E   Leave echo        R   Reset        H   Hint        ESC   Pause",Vector2(480,523),23,WHITE)
+	if stopped:
+		draw_rect(FULL,Color(0.01,0.035,0.085,0.8))
+		_word("Time stands still",Vector2(480,196),58,GOLD)
+		_word("ESC   Resume        R   Restart room",Vector2(480,262),29,WHITE)
+		_word("M   Sound "+("off" if muted else "on")+"        V   Motion "+("reduced" if reduced else "full"),Vector2(480,304),25,MINT)
+		_word("Backspace   Undo echo        F11   Fullscreen",Vector2(480,345),23,WHITE)
+
+
+func _draw() -> void:
+	if not run:
+		return
+	_backdrop()
+	_machines()
+	var t := run.frame_index()
+	for ghost in run.history:
+		var j := ghost.sample(t)
+		_actor(ghost.feet[j],ghost.pose(t),ghost,true,ghost.switches[j]!=0)
+	if not reduced:
+		for i in trail.size():
+			draw_circle(trail[i], 1.5+i*0.32, Color(GOLD,0.25+i*0.09))
+	_actor(run.pos,run.live_pose if run.active else -1-(int(age*4)%4),run.recording,false,run.contacts!=0)
+	if warp>0 and not reduced:
+		draw_rect(FULL,Color(0.34,0.93,1.0,warp*0.14))
+	_hud()
+	if blackout > 0:
+		draw_rect(FULL,Color(0.01,0.04,0.08,blackout))

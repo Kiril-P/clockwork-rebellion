@@ -150,7 +150,8 @@ func advance(axis: float, jump: bool, held: bool) -> void:
 			return
 		active = true
 	if time == Recording.LENGTH:
-		rewind(history.is_empty() and floor_index >= 0)
+		var parked_lift := room.lift.z > 0 and contacts != 0
+		rewind(history.is_empty() and floor_index >= 0 and not parked_lift)
 		return
 	if time % 50 == 0:
 		cue.emit("tick" if time % 100 == 0 else "tock")
