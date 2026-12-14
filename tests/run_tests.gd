@@ -9,6 +9,9 @@ func _ready() -> void:
 	var cases := {
 		"first_echo": first_echo, "counterweight": counterweight, "two_copies": two_copies,
 		"clean_retry": clean_retry, "full_revolution": full_revolution,
+		"stand_on_echo": stand_on_echo, "echo_ladder": echo_ladder,
+		"clock_ride": clock_ride, "returning_hand": returning_hand,
+		"rescue": rescue, "recovery": recovery,
 	}
 	for key in KitTest.select(cases.keys()):
 		KitTest.started(key)
@@ -90,6 +93,106 @@ func two_copies() -> void:
 	travel(812,true)
 	travel(860)
 	check(sim.finished and sim.history.size()==2,"Two recordings must open the final door")
+
+
+func stand_on_echo() -> void:
+	sim = ClockRun.new(Chamber.tower()[3])
+	travel(539)
+	sim.rewind(true)
+	travel(397)
+	travel(538,true)
+	check(sim.floor_index==2,"Must land on the recording")
+	travel(706,true)
+	travel(888)
+	check(sim.finished,"Bounce from the echo to the high floor")
+
+
+func echo_ladder() -> void:
+	sim = ClockRun.new(Chamber.tower()[4])
+	travel(352)
+	sim.rewind(true)
+	travel(482)
+	travel(352,true)
+	sim.rewind(true)
+	travel(480)
+	travel(352,true)
+	travel(352,true)
+	check(sim.pos.y==300,"Stack the two recordings")
+	travel(166,true)
+	travel(94)
+	check(sim.finished,"A stack should reach the door")
+
+
+func clock_ride() -> void:
+	sim = ClockRun.new(Chamber.tower()[5])
+	travel(833)
+	sim.rewind(true)
+	travel(495)
+	wait_frames(265-sim.time)
+	travel(495,true)
+	check(sim.floor_index==2,"Stand on the hand below the dial")
+	wait_frames(439-sim.time)
+	travel(181,true)
+	travel(105)
+	check(sim.finished,"Reach the west door from the hand")
+
+
+func returning_hand() -> void:
+	sim = ClockRun.new(Chamber.tower()[6])
+	travel(153)
+	sim.rewind(true)
+	travel(330,true)
+	travel(112,true)
+	check(sim.contacts==2,"Reach the second contact")
+	sim.rewind(true)
+	travel(462)
+	wait_frames(265-sim.time)
+	travel(462,true)
+	check(sim.floor_index==4,"Catch the backwards hand")
+	wait_frames(440-sim.time)
+	travel(798,true)
+	travel(859)
+	check(sim.finished,"Reach the east door")
+
+
+func rescue() -> void:
+	var tower := Chamber.tower()
+	sim = ClockRun.new(tower[0])
+	travel(152)
+	wait_frames(8)
+	sim.rewind(true)
+	travel(487)
+	travel(857,true)
+	var before := Keepsake.new()
+	before.first = sim.first_helper()
+	before.next_room = 7
+	var path := "user://test-winder-%d.sav" % OS.get_process_id()
+	before.write_to(path)
+	var after := Keepsake.new()
+	after.load_from(path,tower)
+	DirAccess.remove_absolute(path)
+	check(after.next_room==7 and after.first!=null, "Reload the last room")
+	check(after.first.feet==before.first.feet and after.first.frames==before.first.frames, "Keep footsteps and poses")
+	sim = ClockRun.new(tower[7],after.first)
+	travel(716)
+	wait_frames(140)
+	check(sim.freed and sim.door_open,"Hold the door for the first recording")
+	travel(424,true)
+	travel(365)
+	check(sim.finished,"Follow the released echo")
+
+
+func recovery() -> void:
+	var tower := Chamber.tower()
+	var broken := {"feet": PackedVector2Array([Vector2(7,8)]), "poses": PackedInt32Array([0])}
+	var saved := Keepsake._recover(broken,tower[0])
+	sim = ClockRun.new(tower[7],saved)
+	travel(716)
+	wait_frames(680)
+	check(sim.freed and sim.door_open,"Fallback route must work beyond one revolution")
+	travel(427,true)
+	travel(365)
+	check(sim.finished,"Damaged recording must not trap the player")
 
 
 func clean_retry() -> void:

@@ -16,6 +16,8 @@ var pos: Vector2
 var velocity := Vector2.ZERO
 var facing := 1
 var floor_index := -1
+var surfaces: Array[Vector3]
+var last_surfaces: Array[Vector3]
 var lift_y := 0.0
 var time := 0
 var active := false
@@ -28,14 +30,22 @@ var jump_buffer := 0
 var stride := 0.0
 var live_pose := 1
 var laps := 0
+var winder: Recording
+var memory_frame := 0
+var pulling_back := false
+var freed := false
 
 
-func _init(chamber: Chamber) -> void:
+func _init(chamber: Chamber, first_echo: Recording = null) -> void:
 	room = chamber
+	winder = first_echo
 	reset_lap()
 
 
 func reset_lap() -> void:
+	memory_frame = 0
+	pulling_back = false
+	freed = false
 	pos = room.start
 	velocity = Vector2.ZERO
 	facing = -1
@@ -51,11 +61,13 @@ func reset_lap() -> void:
 	coyote = 0
 	jump_buffer = 0
 	floor_index = 0
+	surfaces = _surfaces(0)
 	recording = Recording.new()
 
 
 func rewind(keep: bool) -> void:
-	if keep and recording.touched != 0 and history.size() < MAX_COPIES:
+	var useful := recording.touched != 0 or room.solid_echoes
+	if keep and not room.rescue and useful and not recording.feet.is_empty() and history.size() < MAX_COPIES:
 		history.append(recording)
 		cue.emit("keep")
 	else:
@@ -81,16 +93,42 @@ func switches_underfoot() -> int:
 	return mask
 
 
-func _ride_lift() -> void:
-	if room.lift.z <= 0:
+func hand_at(tick: int) -> Vector2:
+	# The final climb is on the other side of the glass.
+	var direction := -1.0 if room.exit.x > 480.0 else 1.0
+	return Vector2(480,178) + Vector2.UP.rotated(direction * TAU * tick / Recording.LENGTH) * 164.0
+
+
+func _surfaces(tick: int) -> Array[Vector3]:
+	var platforms := room.stone.duplicate()
+	if room.lift.z > 0.0:
+		platforms.append(Vector3(room.lift.x, lift_y, room.lift.z))
+	if room.solid_echoes:
+		for echo in history:
+			var foot := echo.feet[echo.sample(tick)]
+			platforms.append(Vector3(foot.x-23, foot.y-74, 46))
+	if room.clock_ride and door_open:
+		var hand := hand_at(tick)
+		platforms.append(Vector3(hand.x-51,hand.y,102))
+	return platforms
+
+
+func _carry() -> void:
+	last_surfaces = surfaces
+	if room.lift.z > 0:
+		var before := lift_y
+		var target := room.low_stop if powered & 1 else room.lift.y
+		lift_y = move_toward(lift_y, target, 4.8)
+		if lift_y == target and before != target:
+			cue.emit("lift")
+	surfaces = _surfaces(time)
+	if floor_index < room.stone.size():
 		return
-	var before := lift_y
-	var target := room.low_stop if powered & 1 else room.lift.y
-	lift_y = move_toward(lift_y, target, 4.8)
-	if floor_index == room.stone.size():
-		pos.y += lift_y - before
-	if lift_y == target and before != target:
-		cue.emit("lift")
+	if floor_index >= surfaces.size() or floor_index >= last_surfaces.size():
+		floor_index = -1
+		return
+	var diff := surfaces[floor_index] - last_surfaces[floor_index]
+	pos += Vector2(diff.x,diff.y)
 
 
 func _move(axis: float, jump: bool, held: bool) -> void:
@@ -114,11 +152,12 @@ func _move(axis: float, jump: bool, held: bool) -> void:
 	var was_airborne := floor_index == -1
 	floor_index = -1
 	if velocity.y >= 0.0:
-		for i in room.stone.size() + int(room.lift.z > 0.0):
-			var ledge := room.stone[i] if i < room.stone.size() else Vector3(room.lift.x, lift_y, room.lift.z)
+		for i in surfaces.size():
+			var ledge := surfaces[i]
 			if pos.x + FOOT < ledge.x or pos.x - FOOT > ledge.x + ledge.z:
 				continue
-			if prev.y <= ledge.y + 0.01 and pos.y >= ledge.y:
+			var previous_top := last_surfaces[i].y if was_airborne and i < last_surfaces.size() else ledge.y
+			if prev.y <= previous_top + 0.01 and pos.y >= ledge.y:
 				floor_index = i
 				pos.y = ledge.y
 		if floor_index >= 0:
@@ -142,6 +181,30 @@ func frame_index() -> int:
 	return maxi(0, time - 1)
 
 
+func first_helper() -> Recording:
+	for echo in history:
+		var end := echo.sample(frame_index())
+		if echo.switches[end] != 0:
+			return echo.through(end)
+	return null
+
+
+func _free_winder() -> bool:
+	if freed:
+		return true
+	var step := maxi(1, ceili(winder.feet.size() / 155.0))
+	if not pulling_back:
+		memory_frame = mini(winder.feet.size() - 1, memory_frame + step)
+		if memory_frame == winder.feet.size()-1 and contacts == 1:
+			pulling_back = true
+			cue.emit("keep")
+	elif contacts == 1:
+		memory_frame = maxi(0, memory_frame-step)
+		if memory_frame == 0:
+			freed = true
+	return freed
+
+
 func advance(axis: float, jump: bool, held: bool) -> void:
 	if finished:
 		return
@@ -149,16 +212,19 @@ func advance(axis: float, jump: bool, held: bool) -> void:
 		if not jump and axis == 0:
 			return
 		active = true
+	if time == Recording.LENGTH and room.rescue:
+		time = 0
+		recording = Recording.new()
 	if time == Recording.LENGTH:
 		var parked_lift := room.lift.z > 0 and contacts != 0
 		rewind(history.is_empty() and floor_index >= 0 and not parked_lift)
 		return
-	if time % 50 == 0:
+	if time % 50 == 0 and not freed:
 		cue.emit("tick" if time % 100 == 0 else "tock")
 		if time == 500:
 			cue.emit("spring")
 
-	_ride_lift()
+	_carry()
 	_move(axis, jump, held)
 	if pos.y > 595.0:
 		cue.emit("fall")
@@ -172,7 +238,7 @@ func advance(axis: float, jump: bool, held: bool) -> void:
 	for i in room.plates.size():
 		if (before ^ powered) & (1 << i):
 			cue.emit(("low" if i == 0 else "high") if powered & (1 << i) else "release")
-	var unlocked := (powered & room.door_mask) == room.door_mask
+	var unlocked := _free_winder() if room.rescue else (powered & room.door_mask) == room.door_mask
 	if door_open != unlocked:
 		cue.emit("open" if unlocked else "close")
 	door_open = unlocked

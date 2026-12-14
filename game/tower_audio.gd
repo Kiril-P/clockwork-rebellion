@@ -26,7 +26,7 @@ func _ready() -> void:
 
 
 func play(key: String) -> void:
-	if not music.playing:
+	if not music.playing and key != "clear":
 		music.play()
 	var voice: AudioStreamPlayer = voices[key]
 	var soft := quiet_clock and key in ["tick", "tock", "spring"]

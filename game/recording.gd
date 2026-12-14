@@ -20,6 +20,15 @@ func sample(at: int) -> int:
 	return mini(at, feet.size() - 1)
 
 
+func through(last: int) -> Recording:
+	var result := Recording.new()
+	result.feet = feet.slice(0, last+1)
+	result.frames = frames.slice(0, last+1)
+	result.switches = switches.slice(0, last+1)
+	result.touched = touched
+	return result
+
+
 func pose(at: int) -> int:
 	var i := sample(at)
 	if at == i:

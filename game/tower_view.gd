@@ -36,6 +36,9 @@ var visited := 0
 var blackout := 0.0
 var trail: Array[Vector2] = []
 var prior_pos := Vector2.ZERO
+var ending := false
+var coda_time := 0.0
+var rescued_at := -1.0
 
 
 func show_room(sim: ClockRun, index: int) -> void:
@@ -43,6 +46,7 @@ func show_room(sim: ClockRun, index: int) -> void:
 	chapter = index
 	door_glow = float(run.door_open)
 	entered = age
+	rescued_at = -1.0
 	notice_for = 0.0
 	hint = false
 	warp = 0.0
@@ -96,8 +100,14 @@ func _gear(at: Vector2, diameter: float, angle: float, tint: Color) -> void:
 
 func _backdrop() -> void:
 	draw_texture_rect(SKY, FULL, false, Color("d7e2ee"))
-	var turn := float(run.time) / Recording.LENGTH
+	var turn := float(run.frame_index()) / Recording.LENGTH
+	if run.room.rescue and run.freed:
+		turn = 0.0
+	if run.freed and rescued_at < 0:
+		rescued_at = age
 	var a := age if not reduced else 0.0
+	if run.freed:
+		a = rescued_at
 	_gear(Vector2(111,517), 218, a*0.132, Color("615677"))
 	_gear(Vector2(826,462), 213, -a*0.132, Color("9b7990"))
 	_gear(Vector2(656,492), 155, a*0.183, Color("815e73"))
@@ -105,12 +115,17 @@ func _backdrop() -> void:
 	_gear(Vector2(944,192), 126, -a*0.138, Color("674f6b"))
 	var pivot := Vector2(480,178)
 	var minute := TAU * turn
+	if run.room.clock_ride and run.room.exit.x > 480:
+		minute *= -1.0
 	if warp > 0 and not reduced:
 		minute -= pow(1.0 - warp,2) * TAU
 	draw_set_transform(pivot, -1.15 + chapter * PI / 6.0 + turn * PI/6.0)
 	_part(Rect2(-9,-85,18,94), HAND, Color("9e7a5a"))
 	draw_set_transform(pivot, minute)
-	_part(Rect2(-12,-115,24,128), HAND)
+	if run.room.clock_ride:
+		_part(Rect2(-16,-165,32,182), HAND)
+	else:
+		_part(Rect2(-12,-115,24,128), HAND)
 	draw_set_transform(Vector2.ZERO)
 	if not reduced:
 		for i in 45:
@@ -136,11 +151,14 @@ func _stone(ledge: Vector3) -> void:
 
 func _wire(index: int, from: Vector2, dest: Vector2, lit: bool) -> void:
 	var mid := 491.0 - 20*index
-	var bend := from.x + 98
+	var bend := from.x + (98 if dest.x>from.x else -98)
 	var points := PackedVector2Array([from, from+Vector2(0,29), from+Vector2(6,35),
 			Vector2(bend-6, from.y+35), Vector2(bend,from.y+41), Vector2(bend,mid-6),
 			Vector2(bend+6,mid), Vector2(dest.x-7,mid), Vector2(dest.x,mid-7),dest])
-	if from.y > mid - 50.0:
+	if dest.x < from.x:
+		points = PackedVector2Array([from,Vector2(from.x,mid-6),Vector2(from.x-6,mid),
+			Vector2(dest.x+7,mid),Vector2(dest.x,mid-7),dest])
+	elif from.y > mid - 50.0:
 		points = PackedVector2Array([from,Vector2(from.x,mid-6),Vector2(from.x+6,mid),
 			Vector2(dest.x-7,mid),Vector2(dest.x,mid-7),dest])
 	if run.room.lift.z > 0:
@@ -160,6 +178,13 @@ func _wire(index: int, from: Vector2, dest: Vector2, lit: bool) -> void:
 func _machines() -> void:
 	var room := run.room
 	var door := room.exit
+	if room.clock_ride:
+		var hand := run.hand_at(run.frame_index())
+		var glow := Color.WHITE if run.door_open else Color("736663")
+		draw_texture_rect_region(STONE,Rect2(hand.x-51,hand.y-2,102,25),Rect2(CAR.position,Vector2(350,125)),glow)
+		if run.door_open:
+			_light(hand,122,Color(0.35,0.95,1.0,0.4))
+			draw_line(hand-Vector2(48,0),hand+Vector2(48,0),MINT,3)
 	if room.lift.z > 0:
 		var car := room.lift
 		for x in [car.x+10,car.x+car.z-10]:
@@ -176,7 +201,8 @@ func _machines() -> void:
 	for i in room.plates.size():
 		var p := room.plates[i]
 		var lit := bool(run.powered & (1<<i))
-		var pin := door + Vector2(-58 - i*15, -47 - i*23)
+		var side := 1 if door.x<480 else -1
+		var pin := door + Vector2(side*(58+i*15), -47 - i*23)
 		if room.lift.z > 0:
 			pin = Vector2(room.lift.x+11,run.lift_y+10)
 		_wire(i,p,pin,lit)
@@ -256,7 +282,7 @@ func _word(value: String, at: Vector2, size: int, color: Color, outline := 5) ->
 func _hud() -> void:
 	var start_age := age - entered
 	_word(run.room.title.to_upper(),Vector2(147,39),26,WHITE)
-	var clocks := "%.1f" % ((Recording.LENGTH-run.time)/60.0)
+	var clocks := "%.1f" % ((Recording.LENGTH-run.time)/60.0) if not run.freed else "0.0"
 	_word(clocks+"s",Vector2(480,41),39,MINT)
 	for x in [393,567]:
 		draw_line(Vector2(x-22,29),Vector2(x+22,29),Color("5bbeca"),1.8)
@@ -266,8 +292,29 @@ func _hud() -> void:
 		_word(notice,Vector2(480,523),26,GOLD)
 	elif hint:
 		_word(run.room.hint,Vector2(480,523),22,WHITE)
+	elif run.room.rescue:
+		if run.freed:
+			_word("Follow your first echo",Vector2(480,523),26,GOLD)
+		elif run.contacts:
+			_word("Keep the switch down",Vector2(480,523),26,MINT)
+		else:
+			_word("You left someone behind.",Vector2(480,523),27,WHITE)
+	elif run.room.solid_echoes:
+		if run.history.is_empty():
+			_word("You can stand on an echo.   E   Leave one here",Vector2(480,523),24,MINT)
+		elif chapter == 4 and run.history.size() == 1:
+			_word("E   Leave another echo        Backspace   Undo        H   Hint", Vector2(480,523),23,WHITE)
+		else:
+			_word("SPACE   Jump onto an echo        R   Reset        H   Hint", Vector2(480,523),23,WHITE)
+	elif run.room.clock_ride and run.door_open and not run.contacts:
+		_word("Ride the clock hand",Vector2(480,523),26,MINT)
 	elif run.room.lift.z > 0 and run.contacts:
-		_word("Step off to raise the lift",Vector2(480,523),26,GOLD)
+		var action := "Hold until the lift is down" if run.lift_y < run.room.low_stop else "Step off to raise the lift"
+		_word(action,Vector2(480,523),26,GOLD)
+	elif run.room.lift.z > 0 and not run.history.is_empty():
+		_word("Wait for the lift, then jump aboard.      R   Reset",Vector2(480,523),24,MINT)
+	elif run.room.lift.z > 0 and not run.recording.touched:
+		_word("Lower the lift with the switch.      H   Hint",Vector2(480,523),25,WHITE)
 	elif run.room.lift.z > 0 and run.recording.touched and run.history.is_empty():
 		_word("E   Save that route, then jump on the lift",Vector2(480,523),25,MINT)
 	elif run.contacts and run.history.size()<2:
@@ -289,17 +336,33 @@ func _hud() -> void:
 		_word("ESC   Resume        R   Restart room",Vector2(480,262),29,WHITE)
 		_word("M   Sound "+("off" if muted else "on")+"        V   Motion "+("reduced" if reduced else "full"),Vector2(480,304),25,MINT)
 		_word("Backspace   Undo echo        F11   Fullscreen",Vector2(480,345),23,WHITE)
+		_word("T   Soften ticking        H   Hint",Vector2(480,386),22,WHITE)
 
 
 func _draw() -> void:
 	if not run:
 		return
+	if ending:
+		draw_rect(FULL,Color("040815"))
+		if coda_time > 0.7:
+			_word("Clockwork Rebellion",Vector2(480,254),65,GOLD)
+		if coda_time > 2.1:
+			_word("One more tick.",Vector2(480,306),29,MINT)
+			_word("SPACE   Play again",Vector2(480,474),23,WHITE)
+		return
 	_backdrop()
 	_machines()
 	var t := run.frame_index()
+	if run.room.rescue and not run.freed:
+		var memory := run.winder
+		var i := run.memory_frame
+		_actor(memory.feet[i],memory.pose(i),memory,true,i==memory.feet.size()-1,0.92)
 	for ghost in run.history:
 		var j := ghost.sample(t)
 		_actor(ghost.feet[j],ghost.pose(t),ghost,true,ghost.switches[j]!=0)
+		if run.room.solid_echoes:
+			var top := ghost.feet[j] - Vector2(0,74)
+			draw_line(top-Vector2(23,0),top+Vector2(23,0),MINT,3)
 	if not reduced:
 		for i in trail.size():
 			draw_circle(trail[i], 1.5+i*0.32, Color(GOLD,0.25+i*0.09))
