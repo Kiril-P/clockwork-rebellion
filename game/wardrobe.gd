@@ -39,7 +39,7 @@ func _dye(palette: Dictionary) -> Texture2D:
 		atlas.decompress()
 	atlas.convert(Image.FORMAT_RGBA8)
 	# Keep the pack's walk and jump silhouettes, omitting the held prop.
-	for f in [0, 1, 2, 3, 8, 9, 10, 11, 12, 13, 20, 21, 24, 25]:
+	for f: int in [0, 1, 2, 3, 8, 9, 10, 11, 12, 13, 20, 21, 24, 25]:
 		var origin := Vector2i((f % 8) * 32, (f / 8) * 32)
 		for y in 32:
 			for x in 32:
