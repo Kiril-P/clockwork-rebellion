@@ -5,14 +5,12 @@ const LENGTH := 600
 var feet := PackedVector2Array()
 var frames := PackedInt32Array()
 var switches := PackedByteArray()
-var touched := 0
 
 
 func add(pos: Vector2, frame: int, contacts: int) -> void:
 	feet.append(pos)
 	frames.append(frame)
 	switches.append(contacts)
-	touched |= contacts
 
 
 func sample(at: int) -> int:
@@ -25,7 +23,6 @@ func through(last: int) -> Recording:
 	result.feet = feet.slice(0, last+1)
 	result.frames = frames.slice(0, last+1)
 	result.switches = switches.slice(0, last+1)
-	result.touched = touched
 	return result
 
 

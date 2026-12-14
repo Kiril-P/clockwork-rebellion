@@ -64,6 +64,7 @@ func flash(text: String, seconds := 1.8) -> void:
 func effect(name: String) -> void:
 	if name == "keep" or name == "rewind":
 		warp = 1.0
+		rescued_at = -1.0
 		trail.clear()
 
 
@@ -181,10 +182,12 @@ func _machines() -> void:
 	if room.clock_ride:
 		var hand := run.hand_at(run.frame_index())
 		var glow := Color.WHITE if run.door_open else Color("736663")
-		draw_texture_rect_region(STONE,Rect2(hand.x-51,hand.y-2,102,25),Rect2(CAR.position,Vector2(350,125)),glow)
+		var width := ClockRun.HAND_WIDTH
+		draw_texture_rect_region(STONE,Rect2(hand.x-width/2,hand.y-2,width,25),Rect2(CAR.position,Vector2(430,125)),glow)
 		if run.door_open:
 			_light(hand,122,Color(0.35,0.95,1.0,0.4))
-			draw_line(hand-Vector2(48,0),hand+Vector2(48,0),MINT,3)
+			var end := Vector2(width/2 - 3, 0)
+			draw_line(hand-end,hand+end,MINT,3)
 	if room.lift.z > 0:
 		var car := room.lift
 		for x in [car.x+10,car.x+car.z-10]:
@@ -312,14 +315,18 @@ func _hud() -> void:
 		elif chapter == 4 and run.history.size() == 1:
 			_word("E   Leave another echo        Backspace   Undo        H   Hint", Vector2(480,523),23,WHITE)
 		else:
-			_word("SPACE   Jump onto an echo        R   Reset        H   Hint", Vector2(480,523),23,WHITE)
+			_word("SPACE   Jump onto an echo        R   Retry        H   Hint", Vector2(480,523),23,WHITE)
 	elif run.room.clock_ride and run.door_open and not run.contacts:
 		if run.floor_index == run.room.stone.size():
 			_word("Jump when the hand nears the door",Vector2(480,523),25,GOLD)
 		elif run.floor_index == 1:
 			_word("Reach the door",Vector2(480,523),26,GOLD)
+		elif run.time > 325 and run.floor_index == 0:
+			_word("R   Retry the jump. Your echoes stay.",Vector2(480,523),25,MINT)
+		elif run.time >= 242 and run.floor_index == 0 and absf(run.pos.x-480) <= 35:
+			_word("SPACE   Jump onto the hand",Vector2(480,523),26,GOLD)
 		else:
-			_word("Catch the hand as it passes six",Vector2(480,523),25,MINT)
+			_word("Stand below VI and catch the moving hand",Vector2(480,523),25,MINT)
 	elif run.room.lift.z > 0 and run.contacts:
 		var action := "Hold until the lift is down" if run.lift_y < run.room.low_stop else "Step off to raise the lift"
 		_word(action,Vector2(480,523),26,GOLD)
@@ -329,13 +336,13 @@ func _hud() -> void:
 		elif run.lift_y <= run.room.lift.y + 32:
 			_word("Jump to the balcony",Vector2(480,523),26,GOLD)
 	elif run.room.lift.z > 0 and not run.history.is_empty():
-		if run.active and run.history[0].sample(run.time)==run.history[0].feet.size()-1:
-			_word("R   Record a longer stop on the switch",Vector2(480,523),24,WHITE)
+		if run.lift_y == run.room.lift.y and run.reached_bottom and run.lift_stop == 0:
+			_word("R   Try the lift again        Backspace   Change the echo",Vector2(480,523),24,WHITE)
 		else:
-			_word("Wait for the lift, then jump aboard.      R   Reset",Vector2(480,523),24,MINT)
-	elif run.room.lift.z > 0 and not run.recording.touched:
+			_word("Wait for the lift, then jump aboard.      R   Retry",Vector2(480,523),24,MINT)
+	elif run.room.lift.z > 0 and not run.reached_bottom:
 		_word("Lower the lift with the switch.      H   Hint",Vector2(480,523),25,WHITE)
-	elif run.room.lift.z > 0 and run.recording.touched and run.history.is_empty():
+	elif run.room.lift.z > 0:
 		_word("E   Save that route, then jump on the lift",Vector2(480,523),25,MINT)
 	elif run.contacts and run.history.size()<2:
 		_word("E   Leave echo",run.pos-Vector2(0,103),26,WHITE)
@@ -349,7 +356,7 @@ func _hud() -> void:
 		if visited==0 and start_age>0.35:
 			_word("Stand here",run.room.plates[0]-Vector2(0,47+sin(age*3)*3),23,MINT)
 	else:
-		_word("E   Leave echo        R   Reset        H   Hint        ESC   Pause",Vector2(480,523),23,WHITE)
+		_word("E   Leave echo        R   Retry        H   Hint        ESC   Pause",Vector2(480,523),23,WHITE)
 	if stopped:
 		draw_rect(FULL,Color(0.01,0.035,0.085,0.8))
 		_word("Time stands still",Vector2(480,196),58,GOLD)

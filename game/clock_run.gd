@@ -4,6 +4,8 @@ extends RefCounted
 const SPEED := 295.0
 const GRAVITY := 1740.0
 const JUMP := 670.0
+const TAP_JUMP := 595.0
+const HAND_WIDTH := 126.0
 const DT := 1.0 / 60.0
 const FOOT := 9.0
 const MAX_COPIES := 2
@@ -19,6 +21,8 @@ var floor_index := -1
 var surfaces: Array[Vector3]
 var last_surfaces: Array[Vector3]
 var lift_y := 0.0
+var lift_stop := 0
+var reached_bottom := false
 var time := 0
 var active := false
 var finished := false
@@ -29,7 +33,6 @@ var coyote := 0
 var jump_buffer := 0
 var stride := 0.0
 var live_pose := 1
-var laps := 0
 var winder: Recording
 var memory_frame := 0
 var pulling_back := false
@@ -54,6 +57,8 @@ func reset_lap() -> void:
 	active = false
 	finished = false
 	lift_y = room.lift.y
+	lift_stop = 0
+	reached_bottom = false
 	stride = 0.0
 	contacts = 0
 	powered = 0
@@ -65,14 +70,31 @@ func reset_lap() -> void:
 	recording = Recording.new()
 
 
+func keep_blocker() -> String:
+	if room.rescue:
+		return "Something is already turning the wheel."
+	if history.size() >= MAX_COPIES:
+		return "Backspace removes the last echo"
+	if not active:
+		return "Move first"
+	if floor_index < 0:
+		return "Land to leave an echo"
+	if room.lift.z > 0:
+		if not reached_bottom:
+			return "Hold the switch until the lift is down"
+		if contacts:
+			return "Step off first so the lift can rise"
+	elif not room.solid_echoes and not contacts:
+		return "Stand on the switch to leave an echo"
+	return ""
+
+
 func rewind(keep: bool) -> void:
-	var useful := recording.touched != 0 or room.solid_echoes
-	if keep and not room.rescue and useful and not recording.feet.is_empty() and history.size() < MAX_COPIES:
+	if keep and keep_blocker().is_empty():
 		history.append(recording)
 		cue.emit("keep")
 	else:
 		cue.emit("rewind")
-	laps += 1
 	reset_lap()
 
 
@@ -109,7 +131,7 @@ func _surfaces(tick: int) -> Array[Vector3]:
 			platforms.append(Vector3(foot.x-23, foot.y-74, 46))
 	if room.clock_ride and door_open:
 		var hand := hand_at(tick)
-		platforms.append(Vector3(hand.x-51,hand.y,102))
+		platforms.append(Vector3(hand.x-HAND_WIDTH/2,hand.y,HAND_WIDTH))
 	return platforms
 
 
@@ -117,10 +139,16 @@ func _carry() -> void:
 	last_surfaces = surfaces
 	if room.lift.z > 0:
 		var before := lift_y
-		var target := room.low_stop if powered & 1 else room.lift.y
+		if powered & 1:
+			lift_stop = 32
+		elif lift_stop > 0:
+			lift_stop -= 1
+		var target := room.low_stop if powered & 1 or (lift_stop > 0 and reached_bottom) else room.lift.y
 		lift_y = move_toward(lift_y, target, 4.8)
 		if lift_y == target and before != target:
 			cue.emit("lift")
+			if target == room.low_stop:
+				reached_bottom = true
 	surfaces = _surfaces(time)
 	if floor_index < room.stone.size():
 		return
@@ -143,8 +171,8 @@ func _move(axis: float, jump: bool, held: bool) -> void:
 	if axis != 0:
 		facing = 1 if axis > 0 else -1
 	velocity.x = move_toward(velocity.x, SPEED * axis, 60.0 if axis else 82.0)
-	if not held and velocity.y < -380.0:
-		velocity.y = -380.0
+	if not held and velocity.y < -TAP_JUMP:
+		velocity.y = -TAP_JUMP
 	velocity.y = minf(925.0, velocity.y + GRAVITY * DT)
 	var prev := pos
 	pos += velocity * DT
@@ -216,8 +244,7 @@ func advance(axis: float, jump: bool, held: bool) -> void:
 		time = 0
 		recording = Recording.new()
 	if time == Recording.LENGTH:
-		var parked_lift := room.lift.z > 0 and contacts != 0
-		rewind(history.is_empty() and floor_index >= 0 and not parked_lift)
+		rewind(history.is_empty())
 		return
 	if time % 50 == 0 and not freed:
 		cue.emit("tick" if time % 100 == 0 else "tock")

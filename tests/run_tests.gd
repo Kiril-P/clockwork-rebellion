@@ -12,6 +12,7 @@ func _ready() -> void:
 		"stand_on_echo": stand_on_echo, "echo_ladder": echo_ladder,
 		"clock_ride": clock_ride, "returning_hand": returning_hand,
 		"rescue": rescue, "recovery": recovery,
+		"tap_jump": tap_jump, "short_stop": short_stop, "late_hand": late_hand,
 	}
 	for key in KitTest.select(cases.keys()):
 		KitTest.started(key)
@@ -73,11 +74,50 @@ func counterweight() -> void:
 	wait_frames(41)
 	travel(464,true)
 	check(sim.floor_index==sim.room.stone.size(),"Must board the lowered lift")
-	wait_frames(130)
+	wait_frames(162)
 	check(sim.pos.y==sim.room.lift.y,"Rider must be carried up by the released lift")
 	travel(720,true)
 	travel(863)
 	check(sim.finished,"Counterweight exit must be reachable")
+
+
+func tap_jump() -> void:
+	sim = ClockRun.new(Chamber.tower()[0])
+	travel(152)
+	sim.rewind(true)
+	travel(492)
+	# A complete press and release between two frames is still a jump.
+	sim.advance(1, true, false)
+	travel(855)
+	check(sim.finished, "A tap from the edge must clear the opening gap")
+
+
+func short_stop() -> void:
+	sim = ClockRun.new(Chamber.tower()[1])
+	travel(128)
+	travel(245)
+	check(not sim.keep_blocker().is_empty(), "A passing touch cannot lower the lift in time")
+	sim.rewind(true)
+	check(sim.history.is_empty(), "Do not spend a slot on a lift that cannot be reached")
+	travel(128)
+	wait_frames(55)
+	check(not sim.keep_blocker().is_empty(), "The recorded lift must come back up")
+	travel(224)
+	check(sim.keep_blocker().is_empty(), "Holding to the bottom then releasing should suffice")
+
+
+func late_hand() -> void:
+	sim = ClockRun.new(Chamber.tower()[5])
+	travel(833)
+	sim.rewind(true)
+	travel(480)
+	wait_frames(350-sim.time)
+	sim.rewind(false)
+	check(sim.history.size()==1, "Keep the work that powered the hand on retry")
+	travel(480)
+	wait_frames(300-sim.time)
+	travel(480, true)
+	check(sim.floor_index==sim.room.stone.size(), "A jump on the sixth tick must catch the hand")
 
 
 func two_copies() -> void:

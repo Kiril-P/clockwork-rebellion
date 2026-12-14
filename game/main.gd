@@ -15,7 +15,7 @@ var still_frames := 0
 
 func _ready() -> void:
 	add_to_group("kit_sim")
-	Kit.sim_version = 2
+	Kit.sim_version = 3
 	add_child(sound)
 	add_child(view)
 	file = Kit.user_root.path_join("tower-v1.sav")
@@ -40,7 +40,6 @@ func _notification(what: int) -> void:
 		sound.pause_room(true)
 		jump_queued = false
 		view.queue_redraw()
-
 
 
 func enter(index: int) -> void:
@@ -99,25 +98,21 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		view.notice_for = 0
 	elif key == KEY_BACKSPACE:
 		if not run.history.is_empty():
+			jump_queued = false
 			run.undo()
 			view.flash("Last echo removed")
 	elif key == KEY_R:
-		enter(room_index)
-		sound.play("rewind")
+		jump_queued = false
+		run.rewind(false)
+		view.notice_for = 0
 	elif key == KEY_E:
-		if run.history.size() >= ClockRun.MAX_COPIES:
-			view.flash("Backspace removes the last echo")
-		elif run.room.rescue:
-			view.flash("Something is already turning the wheel.")
-		elif not run.active or (run.recording.touched == 0 and not run.room.solid_echoes):
-			view.flash("Step on a switch first")
-		elif run.room.lift.z > 0 and run.contacts:
-			view.flash("Step off first so the lift can rise")
-		elif run.floor_index < 0:
-			view.flash("Land to leave an echo")
-		else:
+		var reason := run.keep_blocker()
+		if reason.is_empty():
+			jump_queued = false
 			run.rewind(true)
 			view.notice_for = 0
+		else:
+			view.flash(reason)
 	elif key in [KEY_SPACE, KEY_UP, KEY_W]:
 		jump_queued = true
 	view.queue_redraw()
