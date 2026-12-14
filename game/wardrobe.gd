@@ -3,13 +3,25 @@ extends RefCounted
 
 const SHEET := preload("res://assets/art/wanderer.png")
 const GOLD := {
-	"2d4a96": "bf6515", "4f77d1": "ffb51c", "8fb4f0": "ffe67e",
-	"7ff0ff": "fffbce", "3a2f45": "0c1020", "a06a3c": "b16a32",
+	"2d4a96": "bf6515",
+	"4f77d1": "ffb51c",
+	"8fb4f0": "ffe67e",
+	"7ff0ff": "fffbce",
+	"3a2f45": "0c1020",
+	"a06a3c": "b16a32",
 }
 const CYAN := {
-	"1f1a2e": "88ffff", "251d30": "136488", "2d4a96": "18809c", "3a2f45": "092541",
-	"4f77d1": "3dc6d2", "5e3a22": "16758e", "7ff0ff": "ffffff", "8fb4f0": "a9fff9",
-	"a06a3c": "2fa6b6", "cc8a2c": "42cccc", "ffd25e": "fff9c9",
+	"1f1a2e": "88ffff",
+	"251d30": "136488",
+	"2d4a96": "18809c",
+	"3a2f45": "092541",
+	"4f77d1": "3dc6d2",
+	"5e3a22": "16758e",
+	"7ff0ff": "ffffff",
+	"8fb4f0": "a9fff9",
+	"a06a3c": "2fa6b6",
+	"cc8a2c": "42cccc",
+	"ffd25e": "fff9c9",
 }
 
 # Stitch a deeper cowl into the wanderer's hood. These are colour indices
@@ -26,10 +38,7 @@ const COWL := [
 	".issyyifEffEfi",
 	"..issssiiiiii.",
 ]
-const THREAD := {
-	"i": "1f1a2e", "h": "8fb4f0", "y": "4f77d1", "s": "2d4a96",
-	"f": "3a2f45", "E": "7ff0ff"
-}
+const THREAD := {"i": "1f1a2e", "h": "8fb4f0", "y": "4f77d1", "s": "2d4a96", "f": "3a2f45", "E": "7ff0ff"}
 
 var gold: Texture2D
 var cyan: Texture2D
@@ -47,7 +56,7 @@ func _init() -> void:
 	bloom.height = 128
 	var gradient := Gradient.new()
 	gradient.offsets = PackedFloat32Array([0.0, 0.32, 0.68, 1.0])
-	gradient.colors = PackedColorArray([Color.WHITE, Color(1,1,1,0.6), Color(1,1,1,0.13), Color(1,1,1,0)])
+	gradient.colors = PackedColorArray([Color.WHITE, Color(1, 1, 1, 0.6), Color(1, 1, 1, 0.13), Color(1, 1, 1, 0)])
 	bloom.gradient = gradient
 	halo = bloom
 
@@ -72,7 +81,7 @@ func _dye(palette: Dictionary) -> Texture2D:
 					atlas.set_pixelv(p, Color.TRANSPARENT)
 				elif palette.has(color.to_html(false)):
 					atlas.set_pixelv(p, Color(palette[color.to_html(false)]))
-		var bob := 1 if f in [2,3,9,12] else 0
+		var bob := 1 if f in [2, 3, 9, 12] else 0
 		var brow := 0 if f == 24 else (3 if f == 20 else 5 + bob)
 		for y in COWL.size():
 			for x in COWL[y].length():
@@ -80,5 +89,5 @@ func _dye(palette: Dictionary) -> Texture2D:
 				if stitch == ".":
 					continue
 				var dye: String = THREAD[stitch]
-				atlas.set_pixelv(origin + Vector2i(x+5,y+brow), Color(palette.get(dye,dye)))
+				atlas.set_pixelv(origin + Vector2i(x + 5, y + brow), Color(palette.get(dye, dye)))
 	return ImageTexture.create_from_image(atlas)

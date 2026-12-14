@@ -20,10 +20,10 @@ func _ready() -> void:
 	add_child(sound)
 	add_child(view)
 	file = Kit.user_root.path_join("tower-v1.sav")
-	save.load_from(file,tower)
+	save.load_from(file, tower)
 	view.settings = save
 	sound.settings = save
-	AudioServer.set_bus_mute(0,save.mute)
+	AudioServer.set_bus_mute(0, save.mute)
 	enter(save.next_room)
 
 
@@ -47,7 +47,7 @@ func enter(index: int) -> void:
 	view.stopped = false
 	still_frames = 0
 	wait_for_input()
-	view.show_room(run,index)
+	view.show_room(run, index)
 	run.rewound.connect(wait_for_input)
 	run.cue.connect(view.effect)
 	run.cue.connect(sound.play)
@@ -61,7 +61,7 @@ func wait_for_input() -> void:
 
 
 func kit_checksum() -> int:
-	return hash([room_index,run.time,run.pos,run.velocity,run.powered,run.lift_y,run.history.size()])
+	return hash([room_index, run.time, run.pos, run.velocity, run.powered, run.lift_y, run.history.size()])
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -79,10 +79,12 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		jump_queued = false
 	elif key == KEY_F11 or (key == KEY_ENTER and event.alt_pressed):
 		var windowed := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_WINDOWED
-		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if windowed else DisplayServer.WINDOW_MODE_WINDOWED)
+		DisplayServer.window_set_mode(
+			DisplayServer.WINDOW_MODE_FULLSCREEN if windowed else DisplayServer.WINDOW_MODE_WINDOWED
+		)
 	elif key == KEY_M:
 		save.mute = not save.mute
-		AudioServer.set_bus_mute(0,save.mute)
+		AudioServer.set_bus_mute(0, save.mute)
 		checkpoint()
 	elif key == KEY_T:
 		save.quiet = not save.quiet
@@ -128,16 +130,16 @@ func _physics_process(dt: float) -> void:
 		return
 	if ending:
 		view.coda_time += dt
-		if view.coda_time>=2.1 and view.coda_time-dt<2.1:
+		if view.coda_time >= 2.1 and view.coda_time - dt < 2.1:
 			sound.play("tick")
 			sound.music.stop()
 		view.queue_redraw()
 		return
 	if transition > 0:
 		transition -= 1
-		view.blackout = clampf((25 - transition) / 22.0,0.0,1.0)
+		view.blackout = clampf((25 - transition) / 22.0, 0.0, 1.0)
 		if transition == 0:
-			if room_index == tower.size()-1:
+			if room_index == tower.size() - 1:
 				ending = true
 				view.ending = true
 				view.coda_time = 0.0
@@ -160,7 +162,7 @@ func _physics_process(dt: float) -> void:
 				sound.play("tick" if still_frames % 100 == 0 else "tock")
 		else:
 			still_frames = 0
-		run.advance(axis,jump_queued,held)
+		run.advance(axis, jump_queued, held)
 		jump_queued = false
 		if run.freed and sound.music.playing:
 			sound.music.stop()
@@ -172,5 +174,5 @@ func _physics_process(dt: float) -> void:
 				save.first = null
 			checkpoint()
 			transition = 42
-		view.blackout = maxf(0,view.blackout - dt*3.0)
+		view.blackout = maxf(0, view.blackout - dt * 3.0)
 	view.animate(dt)

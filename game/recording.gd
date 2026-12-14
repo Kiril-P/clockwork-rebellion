@@ -20,9 +20,9 @@ func sample(at: int) -> int:
 
 func through(last: int) -> Recording:
 	var result := Recording.new()
-	result.feet = feet.slice(0, last+1)
-	result.frames = frames.slice(0, last+1)
-	result.switches = switches.slice(0, last+1)
+	result.feet = feet.slice(0, last + 1)
+	result.frames = frames.slice(0, last + 1)
+	result.switches = switches.slice(0, last + 1)
 	return result
 
 

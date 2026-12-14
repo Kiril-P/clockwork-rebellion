@@ -11,7 +11,11 @@ var quiet := false
 
 func write_to(path: String) -> void:
 	var record := {
-		"version": VERSION, "room": next_room, "mute": mute, "reduced": reduced, "quiet": quiet,
+		"version": VERSION,
+		"room": next_room,
+		"mute": mute,
+		"reduced": reduced,
+		"quiet": quiet,
 	}
 	if first:
 		record["feet"] = first.feet
@@ -43,22 +47,30 @@ func load_from(path: String, rooms: Array[Chamber]) -> void:
 	reduced = data.get("reduced") == true
 	quiet = data.get("quiet") == true
 	if next_room > 0:
-		first = _recover(data,rooms[0])
+		first = _recover(data, rooms[0])
 
 
 static func _recover(data: Dictionary, entrance: Chamber) -> Recording:
 	var echo := Recording.new()
 	var feet = data.get("feet")
 	var frames = data.get("poses")
-	if feet is PackedVector2Array and frames is PackedInt32Array and feet.size() == frames.size() and feet.size() in range(1,Recording.LENGTH+1):
+	if (
+		feet is PackedVector2Array
+		and frames is PackedInt32Array
+		and feet.size() == frames.size()
+		and feet.size() in range(1, Recording.LENGTH + 1)
+	):
 		for i in feet.size():
-			if not Rect2(0,0,960,598).has_point(feet[i]) or absi(frames[i]) not in [1,2,3,4,9,10,11,12,13,14,21,25]:
+			if (
+				not Rect2(0, 0, 960, 598).has_point(feet[i])
+				or absi(frames[i]) not in [1, 2, 3, 4, 9, 10, 11, 12, 13, 14, 21, 25]
+			):
 				break
-			echo.add(feet[i],frames[i],0)
-		if echo.feet.size()==feet.size() and feet[-1].distance_to(entrance.plates[0])<37:
+			echo.add(feet[i], frames[i], 0)
+		if echo.feet.size() == feet.size() and feet[-1].distance_to(entrance.plates[0]) < 37:
 			return echo
 	# Keep a player with a missing recording able to finish the story.
 	var fallback := ClockRun.new(entrance)
 	for tick in 46:
-		fallback.advance(-1,false,false)
+		fallback.advance(-1, false, false)
 	return fallback.recording

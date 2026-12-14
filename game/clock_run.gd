@@ -129,7 +129,7 @@ func switches_underfoot() -> int:
 func hand_at(tick: int) -> Vector2:
 	# The final climb is on the other side of the glass.
 	var direction := -1.0 if room.exit.x > 480.0 else 1.0
-	return Vector2(480,178) + Vector2.UP.rotated(direction * TAU * tick / Recording.LENGTH) * 164.0
+	return Vector2(480, 178) + Vector2.UP.rotated(direction * TAU * tick / Recording.LENGTH) * 164.0
 
 
 func echo_top(echo: Recording, tick: int) -> Vector2:
@@ -145,10 +145,10 @@ func _surfaces(tick: int) -> Array[Vector3]:
 	if room.solid_echoes:
 		for echo in history:
 			var top := echo_top(echo, tick)
-			platforms.append(Vector3(top.x-23, top.y, 46))
+			platforms.append(Vector3(top.x - 23, top.y, 46))
 	if room.clock_ride and door_open:
 		var hand := hand_at(tick)
-		platforms.append(Vector3(hand.x-HAND_WIDTH/2,hand.y,HAND_WIDTH))
+		platforms.append(Vector3(hand.x - HAND_WIDTH / 2, hand.y, HAND_WIDTH))
 	return platforms
 
 
@@ -173,7 +173,7 @@ func _carry() -> void:
 		floor_index = -1
 		return
 	var diff := surfaces[floor_index] - last_surfaces[floor_index]
-	pos += Vector2(diff.x,diff.y)
+	pos += Vector2(diff.x, diff.y)
 
 
 func _move(axis: float, jump: bool, held: bool) -> void:
@@ -240,7 +240,7 @@ func _free_winder() -> bool:
 	var step := maxi(1, ceili(winder.feet.size() / 155.0))
 	if not pulling_back:
 		memory_frame = mini(winder.feet.size() - 1, memory_frame + step)
-		if memory_frame == winder.feet.size()-1:
+		if memory_frame == winder.feet.size() - 1:
 			if tension == 0:
 				cue.emit("spring")
 			tension += 1
@@ -249,7 +249,7 @@ func _free_winder() -> bool:
 				pulling_back = true
 				cue.emit("keep")
 	elif contacts == 1:
-		memory_frame = maxi(0, memory_frame-step)
+		memory_frame = maxi(0, memory_frame - step)
 		if memory_frame == 0:
 			freed = true
 	return freed

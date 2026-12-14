@@ -2,10 +2,22 @@ class_name TowerAudio
 extends Node
 
 const GAINS := {
-	"tick": -11.0, "tock": -11.0, "jump": -15.0, "land": -14.0, "step": -20.0,
-	"low": -10.0, "high": -11.0, "release": -16.0, "open": -13.0,
-	"close": -13.0, "lift": -14.0, "fall": -13.0, "clear": -7.0,
-	"spring": -17.0, "keep": -9.0, "rewind": -13.0,
+	"tick": -11.0,
+	"tock": -11.0,
+	"jump": -15.0,
+	"land": -14.0,
+	"step": -20.0,
+	"low": -10.0,
+	"high": -11.0,
+	"release": -16.0,
+	"open": -13.0,
+	"close": -13.0,
+	"lift": -14.0,
+	"fall": -13.0,
+	"clear": -7.0,
+	"spring": -17.0,
+	"keep": -9.0,
+	"rewind": -13.0,
 }
 
 var music := AudioStreamPlayer.new()
