@@ -38,6 +38,8 @@ var live_pose := 1
 var winder: Recording
 var memory_frame := 0
 var pulling_back := false
+var tension := 0
+var release_frame := 0
 var freed := false
 
 
@@ -50,6 +52,7 @@ func _init(chamber: Chamber, first_echo: Recording = null) -> void:
 func reset_lap() -> void:
 	memory_frame = 0
 	pulling_back = false
+	tension = 0
 	freed = false
 	pos = room.start
 	velocity = Vector2.ZERO
@@ -235,9 +238,14 @@ func _free_winder() -> bool:
 	var step := maxi(1, ceili(winder.feet.size() / 155.0))
 	if not pulling_back:
 		memory_frame = mini(winder.feet.size() - 1, memory_frame + step)
-		if memory_frame == winder.feet.size()-1 and contacts == 1:
-			pulling_back = true
-			cue.emit("keep")
+		if memory_frame == winder.feet.size()-1:
+			if tension == 0:
+				cue.emit("spring")
+			tension += 1
+			if tension >= 42 and contacts == 1:
+				release_frame = time
+				pulling_back = true
+				cue.emit("keep")
 	elif contacts == 1:
 		memory_frame = maxi(0, memory_frame-step)
 		if memory_frame == 0:
@@ -285,4 +293,5 @@ func advance(axis: float, jump: bool, held: bool) -> void:
 	time += 1
 	if door_open and floor_index >= 0 and absf(pos.x - room.exit.x) < 27 and absf(pos.y - room.exit.y) < 1:
 		finished = true
-		cue.emit("clear")
+		if not room.rescue:
+			cue.emit("clear")

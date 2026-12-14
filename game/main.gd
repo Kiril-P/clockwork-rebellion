@@ -69,7 +69,6 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		if view.coda_time >= 2.1 and key in [KEY_SPACE, KEY_ENTER, KEY_R]:
 			save.first = null
 			enter(0)
-			sound.pause_room(false)
 		return
 	if key == KEY_ESCAPE:
 		view.stopped = not view.stopped
@@ -144,10 +143,12 @@ func _physics_process(dt: float) -> void:
 		var held := Input.is_key_pressed(KEY_SPACE) or Input.is_key_pressed(KEY_UP) or Input.is_key_pressed(KEY_W)
 		if not sound.music.playing and not run.freed and (axis != 0 or jump_queued):
 			sound.music.play()
-		if not run.active and not run.history.is_empty() and not jump_queued and axis == 0:
+		if not run.active and not jump_queued and axis == 0:
 			still_frames += 1
 			if still_frames % 50 == 0:
 				sound.play("tick" if still_frames % 100 == 0 else "tock")
+		else:
+			still_frames = 0
 		run.advance(axis,jump_queued,held)
 		jump_queued = false
 		if run.freed and sound.music.playing:
