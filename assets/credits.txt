@@ -1,0 +1,7 @@
+Clockwork Rebellion
+
+Runner: Hooded Wanderer Lite by riekahq, used under its included license.
+https://riekahq.itch.io/hooded-wanderer-lite
+Lettering: Jersey 10, The Soft Type Project Authors. SIL Open Font License 1.1.
+https://github.com/google/fonts/tree/main/ofl/jersey10
+Static scenery, platform and mechanism atlases: generated with OpenAI ImageGen based on the selected tower concept. AI-assisted design and implementation.
