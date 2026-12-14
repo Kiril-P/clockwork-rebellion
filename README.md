@@ -1,2 +1,36 @@
-# clockwork-rebellion
-Ten seconds in a clock tower with the selves you left behind. A Godot puzzle platformer.
+# Clockwork Rebellion
+
+Leave a ten-second echo in a moonlit tower. One of you can keep a switch down while the other reaches the door. Eight rooms, one keyboard, local progress.
+
+Open `project.godot` in Godot 4.7.2 and press F5. The first room is playable immediately. The hand waits for movement at the start of each lap.
+
+| Input | Action |
+| --- | --- |
+| A / D or arrows | Move |
+| Space, W or Up | Jump. Hold for more height. |
+| E | Keep a useful route while grounded. The echo waits at its final position. |
+| R / Backspace | Retry the lap with echoes intact / remove the last echo |
+| H | Show or hide a room hint |
+| Esc | Pause or resume. R while paused resets the entire room. |
+| M / T / V | Toggle sound, quieter ticking or reduced motion |
+| F11 or Alt + Enter | Toggle fullscreen where the host permits |
+
+Progress saves at each door. Audio and motion preferences save immediately. After the last room, Space starts another climb.
+
+## Run checks and export
+
+Use Python 3.10 or later for the test runner and Godot with matching export templates. Set `GODOT` to its path. Run from the project root.
+
+```sh
+python3 addons/kit/cli/kit.py test --full --shards 1
+mkdir -p build/web
+touch build/.gdignore
+"$GODOT" --headless --export-release Web
+"$GODOT" --headless --export-release macOS
+```
+
+Serve the contents of `build/web` over HTTP with `index.html` at the root. The web build is single-threaded. The local macOS export uses ad hoc signing.
+
+[Design and spoilers](docs/design.md) · [Visual direction](docs/decisions.md) · [Credits and asset licenses](assets/credits.txt)
+
+Private playtest. AI-assisted code and artwork make it ineligible for [Godot Wild Jam #100](https://itch.io/jam/godot-wild-jam-100).

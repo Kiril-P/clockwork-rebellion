@@ -1,15 +1,11 @@
-# Clockwork Rebellion
+# Clockwork Rebellion · 0.2.0
 
-## Current step
-- G0. Kiril picked concept 5 and the eerie mystery. The side-view room and its art still need a real Godot comparison. See [decisions](decisions.md) and [design](design.md).
-- Picked reference in Kiril’s vault: raw/clockwork-rebellion/concept-5.webp (AI mockup for comparison only).
-- Private [repository](https://github.com/Kiril-P/clockwork-rebellion). First worktree branch: kp/first-revolution.
+Kiril chose idea 5, the eerie winder reveal, and a larger runner with a flowing scarf. See [visual decisions](decisions.md) and [the eight-room route](design.md).
 
-## Ready to try
-- Open [the bell test](bell-test.html) locally. Replay one route, align one phrase, then reverse one. The browser exercise isolates timing. The platforming and the reveal are still untested.
-- Exercised first, repeated and complementary ropes, reset, every phase in both directions and the twelve-step playback. No human test recorded.
+The playable build starts in the first room and runs through the final bell. Subsequent visits continue at a saved doorway. Open the project in Godot 4.7.2 or run an exported Mac or Web build. [Controls and checks](../README.md).
 
-## Next
-- On AsusRog use the shared Godot kit. Start with the one-screen art comparison, then test the three side-view trials from the plan with Kiril. Keep the two most legible gestures on screen. Get the first opening reachable from a fresh start in under 30 seconds.
-- Asset candidates, pending a scale and licence check on download: [Quintino Pixels’ castle](https://quintino-pixels.itch.io/dark-castle-8-bit-tileset) for masonry, [STAEL’s character](https://stael-l.itch.io/adventurer-hero) for recolourable movement, [Hooded Wanderer](https://riekahq.itch.io/hooded-wanderer-lite) for silhouette reference. Ignore combat frames. Preserve the gold hood and blue silhouettes.
-- No release or submission authorized. Keep AI assistance clear. [GWJ #100](https://itch.io/jam/godot-wild-jam-100) excludes AI-coded submissions.
+The full kit suite passed all 14 cases. An input-driven run crossed all eight rooms and restarted. Chromium checks covered the opening at 812×375, 1366×768 and 1920×1080, a reload after the first door, and saved preferences. The macOS export passed local signature verification and headless startup.
+
+Next evidence needed is an uncoached player’s first climb. Which room made them want to try again, and where did they lose the thread?
+
+Private playtest. AI-assisted implementation and art are excluded by [GWJ #100](https://itch.io/jam/godot-wild-jam-100).
