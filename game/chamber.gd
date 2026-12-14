@@ -53,9 +53,10 @@ static func tower() -> Array[Chamber]:
 		"Power the hand with an echo. Jump onto its tip below six, then ride it to the left balcony.")
 	minute.clock_ride = true
 	var chime := Chamber.new("The last chime", Vector2(499,451), Vector2(852,170),
-		[Vector3(-9,451,618),Vector3(-8,244,238),Vector3(241,346,141),Vector3(716,170,260)],
-		[Vector2(153,451),Vector2(116,244)],
-		"Leave both switches held. Catch the returning hand on the right, then jump to the balcony.")
+		[Vector3(-9,451,618),Vector3(716,170,260),Vector3(-8,259,238)],
+		[Vector2(153,451),Vector2(116,259)],
+		"An echo can hold the lower switch and give you a step up to the other.")
+	chime.solid_echoes = true
 	chime.clock_ride = true
 	var return_room := Chamber.new("The winder", entrance.exit, entrance.start,
 		[entrance.stone[1],entrance.stone[0]],[Vector2(716,362)],

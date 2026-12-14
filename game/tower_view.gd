@@ -259,7 +259,7 @@ func _scarf(base: Vector2, pose: int, track: Recording, frame: int, ghost: bool,
 
 
 func _actor(at: Vector2, signed_pose: int, track: Recording, ghost: bool, on_switch: bool, opacity := 1.0) -> void:
-	var p := at.round() - Vector2(0, 7 if on_switch else 0)
+	var p := at.round() - Vector2(0, ClockRun.PLATE_HEIGHT if on_switch else 0.0)
 	var f := absi(signed_pose)-1
 	var height := 31 if f < 14 else (29 if f < 24 else 27)
 	var color := MINT if ghost else GOLD
@@ -303,7 +303,7 @@ func _hud() -> void:
 			_word("Keep the switch down",Vector2(480,523),26,MINT)
 		else:
 			_word("You left someone behind.",Vector2(480,523),27,WHITE)
-	elif run.room.solid_echoes:
+	elif run.room.solid_echoes and run.room.plates.is_empty():
 		if run.floor_index == 1:
 			_word("Reach the door",Vector2(480,523),26,GOLD)
 		elif run.history.is_empty():
@@ -318,7 +318,7 @@ func _hud() -> void:
 		else:
 			_word("SPACE   Jump onto an echo        R   Retry        H   Hint", Vector2(480,523),23,WHITE)
 	elif run.room.clock_ride and run.door_open and not run.contacts:
-		if run.floor_index == run.room.stone.size():
+		if run.floor_index == run.room.stone.size() + (run.history.size() if run.room.solid_echoes else 0):
 			_word("Jump when the hand nears the door",Vector2(480,523),25,GOLD)
 		elif run.floor_index == 1:
 			_word("Reach the door",Vector2(480,523),26,GOLD)
@@ -345,6 +345,8 @@ func _hud() -> void:
 		_word("Lower the lift with the switch.      H   Hint",Vector2(480,523),25,WHITE)
 	elif run.room.lift.z > 0:
 		_word("E   Save that route, then jump on the lift",Vector2(480,523),25,MINT)
+	elif run.contacts and not run.history.is_empty() and run.history[0].switches[-1] == run.contacts:
+		_word("Your echo has this switch.      H   Hint", Vector2(480,523),24,MINT)
 	elif run.contacts and run.history.size()<2:
 		_word("E   Leave echo",run.pos-Vector2(0,103),26,WHITE)
 		_word("Your echo will repeat this run.",Vector2(480,523),23,MINT)
@@ -389,7 +391,7 @@ func _draw() -> void:
 		var j := ghost.sample(t)
 		_actor(ghost.feet[j],ghost.pose(t),ghost,true,ghost.switches[j]!=0)
 		if run.room.solid_echoes:
-			var top := ghost.feet[j] - Vector2(0,ClockRun.ECHO_HEIGHT)
+			var top := run.echo_top(ghost, t)
 			draw_line(top-Vector2(23,0),top+Vector2(23,0),MINT,3)
 	if not reduced:
 		for i in trail.size():

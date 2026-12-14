@@ -7,6 +7,7 @@ const JUMP := 670.0
 const TAP_JUMP := 595.0
 const HAND_WIDTH := 126.0
 const ECHO_HEIGHT := 82.0
+const PLATE_HEIGHT := 7.0
 const DT := 1.0 / 60.0
 const FOOT := 9.0
 const MAX_COPIES := 2
@@ -85,8 +86,12 @@ func keep_blocker() -> String:
 			return "Hold the switch until the lift is down"
 		if contacts:
 			return "Step off first so the lift can rise"
-	elif not room.solid_echoes and not contacts:
-		return "Stand on the switch to leave an echo"
+	elif not room.plates.is_empty():
+		if not contacts:
+			return "Stand on the switch to leave an echo"
+		for echo in history:
+			if echo.switches[-1] == contacts:
+				return "Your echo already holds this switch"
 	return ""
 
 
@@ -122,14 +127,20 @@ func hand_at(tick: int) -> Vector2:
 	return Vector2(480,178) + Vector2.UP.rotated(direction * TAU * tick / Recording.LENGTH) * 164.0
 
 
+func echo_top(echo: Recording, tick: int) -> Vector2:
+	var i := echo.sample(tick)
+	var height := ECHO_HEIGHT + (PLATE_HEIGHT if echo.switches[i] else 0.0)
+	return echo.feet[i] - Vector2(0, height)
+
+
 func _surfaces(tick: int) -> Array[Vector3]:
 	var platforms := room.stone.duplicate()
 	if room.lift.z > 0.0:
 		platforms.append(Vector3(room.lift.x, lift_y, room.lift.z))
 	if room.solid_echoes:
 		for echo in history:
-			var foot := echo.feet[echo.sample(tick)]
-			platforms.append(Vector3(foot.x-23, foot.y-ECHO_HEIGHT, 46))
+			var top := echo_top(echo, tick)
+			platforms.append(Vector3(top.x-23, top.y, 46))
 	if room.clock_ride and door_open:
 		var hand := hand_at(tick)
 		platforms.append(Vector3(hand.x-HAND_WIDTH/2,hand.y,HAND_WIDTH))
