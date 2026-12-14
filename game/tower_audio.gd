@@ -10,7 +10,7 @@ const GAINS := {
 
 var music := AudioStreamPlayer.new()
 var voices: Dictionary = {}
-var quiet_clock := false
+var settings: Keepsake
 
 
 func _ready() -> void:
@@ -27,12 +27,12 @@ func _ready() -> void:
 
 func play(key: String) -> void:
 	var voice: AudioStreamPlayer = voices[key]
-	var soft := quiet_clock and key in ["tick", "tock", "spring"]
+	var soft := settings.quiet and key in ["tick", "tock", "spring"]
 	voice.volume_db = GAINS[key] - (13.0 if soft else 0.0)
 	voice.play()
 
 
 func pause_room(paused: bool) -> void:
-	music.volume_db = -25 if paused else -13
+	music.stream_paused = paused
 	for voice in voices.values():
 		voice.stream_paused = paused

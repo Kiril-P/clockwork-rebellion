@@ -13,6 +13,7 @@ const FOOT := 9.0
 const MAX_COPIES := 2
 
 signal cue(name: String)
+signal rewound
 var room: Chamber
 var history: Array[Recording] = []
 var recording := Recording.new()
@@ -105,6 +106,7 @@ func rewind(keep: bool) -> void:
 	else:
 		cue.emit("rewind")
 	reset_lap()
+	rewound.emit()
 
 
 func undo() -> void:

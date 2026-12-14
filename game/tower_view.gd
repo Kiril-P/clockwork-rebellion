@@ -31,8 +31,10 @@ var notice := ""
 var notice_for := 0.0
 var hint := false
 var stopped := false
-var muted := false
-var reduced := false
+var settings: Keepsake
+var reduced: bool:
+	get:
+		return settings.reduced
 var chapter := 0
 var visited := 0
 var blackout := 0.0
@@ -395,7 +397,9 @@ func _hud() -> void:
 		elif run.lift_y <= run.room.lift.y + 32:
 			_word("Jump to the balcony",Vector2(480,523),26,GOLD)
 	elif run.room.lift.z > 0 and not run.history.is_empty():
-		if run.lift_y == run.room.lift.y and run.reached_bottom and run.lift_stop == 0:
+		if not run.active:
+			_word("Move to start your echo. Jump onto the lift as it comes down.",Vector2(480,523),23,MINT)
+		elif run.lift_y == run.room.lift.y and run.reached_bottom and run.lift_stop == 0:
 			_word("R   Try the lift again        Backspace   Change the echo",Vector2(480,523),24,WHITE)
 		else:
 			_word("Wait for the lift, then jump aboard.      R   Retry",Vector2(480,523),24,MINT)
@@ -422,9 +426,10 @@ func _hud() -> void:
 		draw_rect(FULL,Color(0.01,0.035,0.085,0.8))
 		_word("Time stands still",Vector2(480,196),58,GOLD)
 		_word("ESC   Resume        R   Restart room",Vector2(480,262),29,WHITE)
-		_word("M   Sound "+("off" if muted else "on")+"        V   Motion "+("reduced" if reduced else "full"),Vector2(480,304),25,MINT)
+		_word("M   Sound "+("off" if settings.mute else "on")+"        V   Motion "+("reduced" if reduced else "full"),Vector2(480,304),25,MINT)
 		_word("Backspace   Undo echo        F11   Fullscreen",Vector2(480,345),23,WHITE)
-		_word("T   Soften ticking        H   Hint",Vector2(480,386),22,WHITE)
+		var clock_volume := "quiet" if settings.quiet else "normal"
+		_word("T   Ticking "+clock_volume+"        H   Hint during play",Vector2(480,386),22,WHITE)
 
 
 func _draw() -> void:

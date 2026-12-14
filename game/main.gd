@@ -11,6 +11,7 @@ var save := Keepsake.new()
 var file: String
 var ending := false
 var still_frames := 0
+var carried_axis := 0
 
 
 func _ready() -> void:
@@ -20,22 +21,18 @@ func _ready() -> void:
 	add_child(view)
 	file = Kit.user_root.path_join("tower-v1.sav")
 	save.load_from(file,tower)
-	view.muted = save.mute
-	view.reduced = save.reduced
-	sound.quiet_clock = save.quiet
+	view.settings = save
+	sound.settings = save
 	AudioServer.set_bus_mute(0,save.mute)
 	enter(save.next_room)
 
 
 func checkpoint() -> void:
-	save.mute = view.muted
-	save.reduced = view.reduced
-	save.quiet = sound.quiet_clock
 	save.write_to(file)
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and run and run.active and not ending and not transition:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and run and not ending and not transition:
 		view.stopped = true
 		sound.pause_room(true)
 		jump_queued = false
@@ -49,12 +46,18 @@ func enter(index: int) -> void:
 	view.ending = false
 	view.stopped = false
 	still_frames = 0
+	wait_for_input()
 	view.show_room(run,index)
+	run.rewound.connect(wait_for_input)
 	run.cue.connect(view.effect)
 	run.cue.connect(sound.play)
 	sound.pause_room(false)
 	transition = 0
+
+
+func wait_for_input() -> void:
 	jump_queued = false
+	carried_axis = movement()
 
 
 func kit_checksum() -> int:
@@ -78,15 +81,15 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		var windowed := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_WINDOWED
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if windowed else DisplayServer.WINDOW_MODE_WINDOWED)
 	elif key == KEY_M:
-		view.muted = not view.muted
-		AudioServer.set_bus_mute(0,view.muted)
+		save.mute = not save.mute
+		AudioServer.set_bus_mute(0,save.mute)
 		checkpoint()
 	elif key == KEY_T:
-		sound.quiet_clock = not sound.quiet_clock
+		save.quiet = not save.quiet
 		checkpoint()
-		view.flash("Quiet ticking" if sound.quiet_clock else "Normal ticking")
+		view.flash("Quiet ticking" if save.quiet else "Normal ticking")
 	elif key == KEY_V:
-		view.reduced = not view.reduced
+		save.reduced = not save.reduced
 		checkpoint()
 	elif view.stopped:
 		if key == KEY_R:
@@ -97,17 +100,14 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		view.notice_for = 0
 	elif key == KEY_BACKSPACE:
 		if not run.history.is_empty():
-			jump_queued = false
 			run.undo()
 			view.flash("Last echo removed")
 	elif key == KEY_R:
-		jump_queued = false
 		run.rewind(false)
 		view.notice_for = 0
 	elif key == KEY_E:
 		var reason := run.keep_blocker()
 		if reason.is_empty():
-			jump_queued = false
 			run.rewind(true)
 			view.notice_for = 0
 		else:
@@ -115,6 +115,12 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	elif key in [KEY_SPACE, KEY_UP, KEY_W]:
 		jump_queued = true
 	view.queue_redraw()
+
+
+func movement() -> int:
+	var right := Input.is_key_pressed(KEY_RIGHT) or Input.is_key_pressed(KEY_D)
+	var left := Input.is_key_pressed(KEY_LEFT) or Input.is_key_pressed(KEY_A)
+	return int(right) - int(left)
 
 
 func _physics_process(dt: float) -> void:
@@ -139,7 +145,12 @@ func _physics_process(dt: float) -> void:
 			else:
 				enter(room_index + 1)
 	else:
-		var axis := int(Input.is_key_pressed(KEY_RIGHT) or Input.is_key_pressed(KEY_D)) - int(Input.is_key_pressed(KEY_LEFT) or Input.is_key_pressed(KEY_A))
+		# A held key from the previous lap must not walk you off a new ledge.
+		var axis := movement()
+		if carried_axis != axis:
+			carried_axis = 0
+		elif carried_axis != 0:
+			axis = 0
 		var held := Input.is_key_pressed(KEY_SPACE) or Input.is_key_pressed(KEY_UP) or Input.is_key_pressed(KEY_W)
 		if not sound.music.playing and not run.freed and (axis != 0 or jump_queued):
 			sound.music.play()
