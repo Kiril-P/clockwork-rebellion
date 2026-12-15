@@ -1,7 +1,9 @@
 extends Node2D
 
+@export var three_bells := false
+
 var sound := TowerAudio.new()
-var tower := Chamber.tower()
+@onready var tower := Chamber.tower(three_bells)
 var view: TowerView
 var room_index := 0
 var run: ClockRun
@@ -16,11 +18,11 @@ var carried_axis := 0
 
 func _ready() -> void:
 	add_to_group("kit_sim")
-	Kit.sim_version = 3
+	Kit.sim_version = 4
 	view = TowerView.new()
 	add_child(sound)
 	add_child(view)
-	file = Kit.user_root.path_join("tower-v1.sav")
+	file = Kit.user_root.path_join("three-bells.sav" if three_bells else "tower-v1.sav")
 	save.load_from(file, tower)
 	view.settings = save
 	sound.settings = save
@@ -103,20 +105,17 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			view.stopped = false
 			enter(room_index)
 	elif key == KEY_H:
-		view.hint = not view.hint
-		view.notice_for = 0
+		view.next_hint()
 	elif key == KEY_BACKSPACE:
 		if not run.history.is_empty():
 			run.undo()
 			view.flash("Last echo removed")
 	elif key == KEY_R:
 		run.rewind(false)
-		view.notice_for = 0
 	elif key == KEY_E:
 		var reason := run.keep_blocker()
 		if reason.is_empty():
 			run.rewind(true)
-			view.notice_for = 0
 		else:
 			view.flash(reason)
 	elif key in [KEY_SPACE, KEY_UP, KEY_W]:
@@ -136,7 +135,7 @@ func _physics_process(dt: float) -> void:
 	if ending:
 		view.coda_time += dt
 		if view.coda_time >= 2.1 and view.coda_time - dt < 2.1:
-			sound.play("tick")
+			sound.play("high" if three_bells else "tick")
 			sound.music.stop()
 		view.queue_redraw()
 		return

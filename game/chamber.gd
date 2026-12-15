@@ -10,9 +10,10 @@ var plates: Array[Vector2]
 var lift := Vector3.ZERO
 var low_stop := 0.0
 var door_mask := 0
-var hint: String
+var hints: Array[String] = []
 var solid_echoes := false
 var clock_ride := false
+var hand_waits := false
 var rescue := false
 
 
@@ -25,10 +26,10 @@ func _init(
 	stone = ledges
 	plates = switches
 	door_mask = (1 << plates.size()) - 1
-	hint = clue
+	hints.append(clue)
 
 
-static func tower() -> Array[Chamber]:
+static func tower(three_bells := false) -> Array[Chamber]:
 	var entrance := Chamber.new(
 		"The first echo",
 		Vector2(365, 450),
@@ -39,13 +40,15 @@ static func tower() -> Array[Chamber]:
 	)
 	var weight := Chamber.new(
 		"The counterweight",
-		Vector2(306, 450),
+		Vector2(348, 450),
 		Vector2(861, 193),
-		[Vector3(-10, 450, 363), Vector3(612, 193, 370)],
-		[Vector2(128, 450)],
-		"Hold the switch, then step off. Record both moves. Ride the lift as your echo repeats them."
+		[Vector3(-10, 450, 439), Vector3(732, 193, 246)],
+		[Vector2(90, 450)],
+		"Watch the lift when you leave the switch."
 	)
-	weight.lift = Vector3(396, 231, 154)
+	weight.hints.append("Your echo can let go, too.")
+	weight.hints.append("Lower it. Step off. E saves both moves.")
+	weight.lift = Vector3(510, 246, 165)
 	weight.low_stop = 446
 	weight.door_mask = 0
 	var duet := Chamber.new(
@@ -67,13 +70,15 @@ static func tower() -> Array[Chamber]:
 	shoulder.solid_echoes = true
 	var spire := Chamber.new(
 		"The echo ladder",
-		Vector2(783, 448),
-		Vector2(103, 205),
-		[Vector3(294, 448, 684), Vector3(-10, 205, 272)],
+		Vector2(783, 469),
+		Vector2(103, 175),
+		[Vector3(294, 469, 684), Vector3(-10, 175, 272)],
 		[],
-		"Leave a second echo standing on the first. Climb the pair and jump left."
+		"The blue line above an echo is solid."
 	)
 	spire.solid_echoes = true
+	spire.hints.append("What if your foothold could jump?")
+	spire.hints.append("Jump near the edge. Even if you fall, E saves the jump. Ride it and leap left.")
 	var minute := Chamber.new(
 		"The long hand",
 		Vector2(681, 447),
@@ -85,21 +90,26 @@ static func tower() -> Array[Chamber]:
 	minute.clock_ride = true
 	var chime := Chamber.new(
 		"The last chime",
-		Vector2(499, 451),
+		Vector2(744, 465),
 		Vector2(852, 170),
-		[Vector3(-9, 451, 618), Vector3(716, 170, 260), Vector3(-8, 259, 238)],
-		[Vector2(153, 451), Vector2(116, 259)],
-		"An echo can hold the lower switch and give you a step up to the other."
+		[Vector3(-9, 465, 834), Vector3(756, 170, 222), Vector3(-8, 269, 173)],
+		[Vector2(123, 465), Vector2(78, 269)],
+		"The hand waits for both switches."
 	)
+	chime.hints.append("Use one echo twice. Where does it run?")
+	chime.hints.append("Climb the first cat to the high switch. On lap three, jump off a running cat onto the hand.")
 	chime.solid_echoes = true
 	chime.clock_ride = true
+	chime.hand_waits = true
 	var return_room := Chamber.new(
 		"The winder",
 		entrance.exit,
 		entrance.start,
 		[entrance.stone[1], entrance.stone[0]],
 		[Vector2(716, 362)],
-		"Keep the light on until your first echo walks free. Follow it through the arch."
+		"Keep the light on until the chain lets go."
 	)
 	return_room.rescue = true
+	if three_bells:
+		return [weight, spire, chime]
 	return [entrance, weight, duet, shoulder, spire, minute, chime, return_room]

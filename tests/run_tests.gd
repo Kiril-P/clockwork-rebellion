@@ -14,7 +14,10 @@ func _ready() -> void:
 		"full_revolution": full_revolution,
 		"stand_on_echo": stand_on_echo,
 		"echo_ladder": echo_ladder,
+		"missed_leap": missed_leap,
+		"parked_ladder": parked_ladder,
 		"clock_ride": clock_ride,
+		"solo_sprint": solo_sprint,
 		"returning_hand": returning_hand,
 		"rescue": rescue,
 		"recovery": recovery,
@@ -73,20 +76,31 @@ func first_echo() -> void:
 
 func counterweight() -> void:
 	sim = ClockRun.new(Chamber.tower()[1])
-	travel(128)
-	wait_frames(100)
-	check(sim.lift_y == 446, "Lift must reach the ground")
-	travel(254)
+	travel(90)
+	wait_frames(60)
+	check(sim.lift_y == sim.room.low_stop, "Lift must reach the ground")
+	travel(219)
 	sim.rewind(true)
-	sim.advance(1, false, false)
-	wait_frames(41)
-	travel(464, true)
+	travel(395)
+	wait_frames(62 - sim.time)
+	travel(586, true)
 	check(sim.floor_index == sim.room.stone.size(), "Must board the lowered lift")
-	wait_frames(162)
+	wait_frames(229 - sim.time)
 	check(sim.pos.y == sim.room.lift.y, "Rider must be carried up by the released lift")
-	travel(720, true)
+	travel(789, true)
 	travel(863)
 	check(sim.finished, "Counterweight exit must be reachable")
+
+
+func solo_sprint() -> void:
+	# The old layout let the live cat beat the lift off its own switch.
+	sim = ClockRun.new(Chamber.tower()[1])
+	travel(90)
+	wait_frames(55)
+	for i in 34:
+		sim.advance(1, false, false)
+	travel(586, true)
+	check(sim.floor_index != sim.room.stone.size(), "A solo sprint must miss the lift")
 
 
 func tap_jump() -> void:
@@ -102,12 +116,12 @@ func tap_jump() -> void:
 
 func short_stop() -> void:
 	sim = ClockRun.new(Chamber.tower()[1])
-	travel(128)
+	travel(90)
 	travel(245)
 	check(not sim.keep_blocker().is_empty(), "A passing touch cannot lower the lift in time")
 	sim.rewind(true)
 	check(sim.history.is_empty(), "Do not spend a slot on a lift that cannot be reached")
-	travel(128)
+	travel(90)
 	wait_frames(55)
 	check(not sim.keep_blocker().is_empty(), "The recorded lift must come back up")
 	travel(224)
@@ -156,6 +170,38 @@ func stand_on_echo() -> void:
 
 
 func echo_ladder() -> void:
+	sim = ClockRun.new(Chamber.tower(true)[1])
+	travel(352)
+	wait_frames(34)
+	var launch := sim.time
+	travel(352, true)
+	sim.rewind(true)
+	travel(482)
+	travel(352, true)
+	check(sim.floor_index == 2, "Land on the helper before its jump")
+	wait_frames(launch + 19 - sim.time)
+	travel(166, true)
+	travel(94)
+	check(sim.finished and sim.history.size() == 1, "Leap from a rising echo")
+
+
+func missed_leap() -> void:
+	sim = ClockRun.new(Chamber.tower(true)[1])
+	for i in 156:
+		sim.advance(-1, i == 86, i >= 86)
+		if not sim.active:
+			break
+	check(sim.missed_jump != null and sim.history.is_empty(), "A fall must offer a choice without spending a slot")
+	wait_frames(60)
+	sim.rewind(true)
+	for i in 106:
+		sim.advance(-1, i == 41, i >= 41)
+	check(sim.floor_index == 2, "Ride the failed jump across the gap")
+	travel(103, true)
+	check(sim.finished, "The failed attempt must be a usable solution")
+
+
+func parked_ladder() -> void:
 	sim = ClockRun.new(Chamber.tower()[4])
 	travel(352)
 	sim.rewind(true)
@@ -165,10 +211,10 @@ func echo_ladder() -> void:
 	travel(480)
 	travel(352, true)
 	travel(352, true)
-	check(sim.pos.y == 284, "Stack the two recordings")
+	check(sim.floor_index == 3, "Stack the two recordings")
 	travel(166, true)
 	travel(94)
-	check(sim.finished, "A stack should reach the door")
+	check(not sim.finished and sim.floor_index != 1, "Two parked cats should fall short")
 
 
 func clock_ride() -> void:
@@ -186,22 +232,24 @@ func clock_ride() -> void:
 
 
 func returning_hand() -> void:
-	sim = ClockRun.new(Chamber.tower()[6])
-	travel(153)
+	sim = ClockRun.new(Chamber.tower(true)[2])
+	travel(123, false, 150)
 	sim.rewind(true)
-	travel(153)
-	travel(153, true)
+	travel(123, false, 150)
+	travel(123, true)
 	check(sim.floor_index == 3, "The lower helper must also support a climber")
-	travel(112, true)
+	travel(78, true)
 	check(sim.contacts == 2, "Reach the second contact")
 	sim.rewind(true)
-	travel(462)
-	wait_frames(265 - sim.time)
-	travel(462, true)
-	check(sim.floor_index == 5, "Catch the backwards hand")
-	wait_frames(440 - sim.time)
-	travel(798, true)
-	travel(859)
+	for i in 54:
+		sim.advance(-1, i == 10, i >= 10)
+	check(sim.floor_index in [3, 4], "Following a running echo should keep you aboard")
+	travel(595, true)
+	check(sim.floor_index == 5 and not sim.door_open, "Board the hand before both switches light")
+	wait_frames(272 - sim.time)
+	check(sim.floor_index == 5 and sim.door_open, "Both helpers must lift the rider")
+	travel(811, true)
+	travel(855)
 	check(sim.finished, "Reach the east door")
 
 

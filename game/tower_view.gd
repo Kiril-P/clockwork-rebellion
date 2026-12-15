@@ -26,7 +26,7 @@ var warp := 0.0
 var entered := 0.0
 var notice := ""
 var notice_for := 0.0
-var hint := false
+var hint_level := 0
 var stopped := false
 var settings: Keepsake
 var reduced: bool:
@@ -47,7 +47,7 @@ func show_room(sim: ClockRun, index: int) -> void:
 	axle = (ClockRun.HAND_AXLE / GRID).round() if run.room.clock_ride else Layout.AXLE
 	entered = age
 	notice_for = 0.0
-	hint = false
+	hint_level = 0
 	warp = 0.0
 	visited = 0
 	trail.clear()
@@ -62,6 +62,8 @@ func flash(text: String, seconds := 1.8) -> void:
 
 func effect(name: String) -> void:
 	if name == "keep" or name == "rewind":
+		notice_for = 0
+		hint_level = 0
 		warp = 1.0
 		trail.clear()
 
@@ -297,7 +299,7 @@ func _machines() -> void:
 			draw_rect(Rect2(pad - Vector2(9, 2), Vector2(18, 3)), P[14])
 			draw_rect(Rect2(pad - Vector2(9, 2), Vector2(18, 1)), P[15])
 	if run.room.clock_ride:
-		_cap(run.hand_at(run.frame_index()) / GRID, ClockRun.HAND_WIDTH, run.door_open)
+		_cap(run.hand_at(run.frame_index()) / GRID, ClockRun.HAND_WIDTH, run.room.hand_waits or run.door_open)
 
 
 func _draw_trail() -> void:
@@ -356,77 +358,39 @@ func _prompt(value: String, color: Color) -> void:
 		_label(copy, 160, 177, color)
 
 
+func next_hint() -> void:
+	hint_level = (hint_level + 1) % (run.room.hints.size() + 1)
+	notice_for = 0
+
+
 func _hud() -> void:
-	var start_age := age - entered
 	_header()
 	if notice_for > 0.0:
 		_prompt(notice, GOLD)
-	elif hint:
-		_prompt(run.room.hint, WHITE)
+	elif hint_level > 0:
+		var action := "H  More" if hint_level < run.room.hints.size() else "H  Hide"
+		_prompt(run.room.hints[hint_level - 1] + "    " + action, WHITE)
 	elif run.room.rescue:
 		if run.freed:
-			_prompt("Follow your first echo", GOLD)
-		elif run.tension > 0 and not run.pulling_back:
-			_prompt("Your first echo is still winding the clock.", WHITE)
-		elif run.pulling_back or run.contacts:
-			_prompt("Hold the switch. Let the clock unwind.", MINT)
+			_prompt("The door is open.", GOLD)
+		elif run.pulling_back:
+			_prompt("The clock is unwinding.", MINT)
 		else:
 			_prompt("You left someone behind.", WHITE)
-	elif run.room.solid_echoes and run.room.plates.is_empty():
-		if run.floor_index == 1:
-			_prompt("Reach the door", GOLD)
-		elif run.history.is_empty():
-			_prompt("Move near the edge. E leaves a step to climb.", MINT)
-		elif run.floor_index >= run.room.stone.size():
-			if chapter == 4 and run.history.size() == 1:
-				_prompt("E   Leave this echo on the first", MINT)
-			elif chapter != 4 or run.floor_index == run.room.stone.size() + 1:
-				_prompt("Jump to the balcony", GOLD)
-			else:
-				_prompt("SPACE   Climb the second echo", MINT)
-		elif chapter == 4 and run.history.size() == 1:
-			_prompt("E  Leave echo    Backspace  Undo    H  Hint", WHITE)
-		else:
-			_prompt("SPACE  Jump onto an echo   R  Retry   H  Hint", WHITE)
-	elif run.room.clock_ride and run.door_open and not run.contacts:
-		if run.floor_index == run.room.stone.size() + (run.history.size() if run.room.solid_echoes else 0):
-			_prompt("Jump when the hand nears the door", GOLD)
-		elif run.floor_index == 1:
-			_prompt("Reach the door", GOLD)
-		elif run.floor_index == -1 and run.pos.y < 260:
-			_prompt("Land on the balcony", GOLD)
-		elif run.time > 325 and run.floor_index == 0:
-			_prompt("R   Retry the jump. Your echoes stay.", MINT)
-		elif run.time >= 242 and run.floor_index == 0 and absf(run.pos.x - 480) <= 35:
-			_prompt("SPACE   Jump onto the hand", GOLD)
-		else:
-			_prompt("Stand under the dial. Jump onto the hand.", MINT)
-	elif run.room.lift.z > 0 and run.contacts:
-		var action := (
-			"Hold until the lift is down" if run.lift_y < run.room.low_stop else "Step off to raise the lift"
-		)
-		_prompt(action, GOLD)
-	elif run.room.lift.z > 0 and run.floor_index >= 1:
-		if run.floor_index == 1:
-			_prompt("Reach the door", GOLD)
-		elif run.lift_y <= run.room.lift.y + 32:
-			_prompt("Jump to the balcony", GOLD)
-		else:
-			_prompt("Ride the lift to the balcony", MINT)
-	elif run.room.lift.z > 0 and not run.history.is_empty():
-		if not run.active:
-			_prompt("Move to start. Jump on as the lift comes down.", MINT)
-		elif run.lift_y == run.room.lift.y and run.reached_bottom and run.lift_stop == 0:
-			_prompt("R   Try the lift again    Backspace   Change the echo", WHITE)
-		else:
-			_prompt("Wait for the lift, then jump aboard.   R   Retry", MINT)
-	elif run.room.lift.z > 0 and not run.reached_bottom:
-		_prompt("Lower the lift with the switch.   H   Hint", WHITE)
 	elif run.room.lift.z > 0:
-		_prompt("E   Save that route, then jump on the lift", MINT)
+		_lift_prompt()
+	elif run.room.solid_echoes:
+		_solid_prompt()
+	elif run.room.clock_ride and run.door_open and not run.contacts:
+		if run.floor_index == run.room.stone.size():
+			_prompt("SPACE  Jump", GOLD)
+		elif run.time > 305 and run.floor_index == 0:
+			_prompt("R  Retry     Your echo stays.", MINT)
+		else:
+			_prompt("Hold SPACE to jump higher.    H  Hint", WHITE)
 	elif run.contacts and not run.history.is_empty() and run.history[0].switches[-1] == run.contacts:
 		_prompt("Your echo has this switch.   H   Hint", MINT)
-	elif run.contacts and run.history.size() < 2:
+	elif run.contacts and run.history.size() < ClockRun.MAX_COPIES:
 		_callout("E  Leave echo", run.pos, 29)
 		_prompt("Your echo will repeat this run.", MINT)
 	elif run.door_open and run.room.door_mask != 0:
@@ -435,10 +399,38 @@ func _hud() -> void:
 		_prompt("Jump right. Your echo will hold the switch.", MINT)
 	elif chapter == 0 and run.history.is_empty():
 		_prompt("A  D   Move    SPACE   Jump    H   Hint", WHITE)
-		if visited == 0 and start_age > 0.35:
+		if visited == 0 and age - entered > 0.35:
 			_callout("Stand here", run.room.plates[0], 14)
 	else:
 		_prompt("E   Leave echo    R   Retry    H   Hint    ESC   Pause", WHITE)
+
+
+func _lift_prompt() -> void:
+	if not run.history.is_empty():
+		_prompt("SPACE  Jump    R  Retry    Backspace  Undo    H  Hint", WHITE)
+	elif run.contacts:
+		if run.reached_bottom:
+			_prompt("The switch holds the lift down.   H  Hint", MINT)
+		else:
+			_prompt("Lowering the lift...", MINT)
+	elif run.reached_bottom and run.floor_index == 0:
+		_callout("E  Save echo", run.pos, 29)
+		_prompt("Your echo will repeat your moves.", GOLD)
+	else:
+		_prompt("A D  Move    SPACE  Jump    E  Save echo    H  Hint", WHITE)
+
+
+func _solid_prompt() -> void:
+	if run.missed_jump:
+		_prompt("E  Keep the missed jump    Move to retry", GOLD)
+	elif run.history.is_empty():
+		if run.contacts:
+			_callout("E  Save echo", run.pos, 29)
+		_prompt("E  Save echo    R  Retry    H  Hint", WHITE)
+	elif run.history.size() == ClockRun.MAX_COPIES:
+		_prompt("R  Retry    Backspace  Undo echo    H  Hint", MINT)
+	else:
+		_prompt("E  Save echo    R  Retry    Backspace  Undo    H  Hint", WHITE)
 
 
 func _end_card() -> void:
@@ -446,7 +438,8 @@ func _end_card() -> void:
 	if coda_time > 0.7:
 		_label("CLOCKWORK REBELLION", 160, 81, GOLD)
 	if coda_time > 2.1:
-		_label("You both left. The clock kept ticking.", 160, 101, MINT)
+		var line := "You both left. The clock kept ticking." if run.room.rescue else "Behind the glass, a fourth bell."
+		_label(line, 160, 101, MINT)
 		_label("SPACE   Play again", 160, 158, WHITE)
 
 
