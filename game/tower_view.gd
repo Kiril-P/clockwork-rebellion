@@ -41,7 +41,6 @@ var reduced: bool:
 	get:
 		return settings.reduced
 var chapter := 0
-var visited := 0
 var blackout := 0.0
 var trail: Array[Vector2] = []
 var prior_pos := Vector2.ZERO
@@ -61,7 +60,6 @@ func show_room(sim: ClockRun, index: int) -> void:
 	handing_off = false
 	retry_left = 0.0
 	rewind_path = null
-	visited = 0
 	trail.clear()
 	prior_pos = run.pos
 	queue_redraw()
@@ -114,7 +112,6 @@ func animate(dt: float) -> void:
 	if reduced or (rewind_path and (run.active or (not handing_off and retry_left == 0))):
 		rewind_path = null
 		retry_left = 0.0
-	visited |= run.powered
 	_advance_trail()
 	queue_redraw()
 
@@ -494,14 +491,16 @@ func _hud() -> void:
 			_prompt("Stand between the gold marks.    H  Hint", GOLD)
 		elif chapter == 0:
 			_prompt("A D  Move    SPACE  Jump    H  Hint", WHITE)
-			if visited == 0 and age - entered > 0.35:
-				_callout("Stand here", run.room.plates[0], 14)
+			if run.floor_index >= 0 and age - entered > 0.35:
+				_callout("Wait for %d bells" % run.bell_count(), run.room.plates[0], 35)
 		else:
 			_prompt("H  Hint    ESC  Pause", WHITE)
 	elif run.room.lower_runway and run.floor_index == run.room.stone.size():
 		_prompt("SPACE  Leap", GOLD)
 	elif run.room.lower_runway and not run.active:
 		_prompt("Jump from the edge.    Backspace  Undo    H  Hint", MINT)
+	elif not run.active and chapter == 0 and run.room.door_mask != 0:
+		_prompt("D   Run with your echo.    SPACE   Jump", MINT)
 	elif not run.active:
 		_prompt("Move to wake your echo.    H  Hint", MINT)
 	elif (

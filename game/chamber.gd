@@ -51,7 +51,7 @@ static func rescue_ride() -> Chamber:
 	gap.solid_echoes = true
 	gap.bell_zone = Rect2(392, 465, 100, 1)
 	gap.jump_floor = 1
-	gap.hints.append("Run along the lower ledge. Jump right from the gold strip.")
+	gap.hints.append("Run right. Jump from the lower gold strip.")
 	gap.hints.append("Leap from the edge, then off your echo.")
 	return gap
 
@@ -63,8 +63,10 @@ static func tower(three_bells := false) -> Array[Chamber]:
 		Vector2(858, 362),
 		[Vector3(-10, 450, 546), Vector3(575, 362, 400)],
 		[Vector2(152, 450)],
-		"Stay on the left switch for two bells. Then jump right."
+		"Try the switch on the left."
 	)
+	entrance.hints.append("Stay on the switch for two bells.")
+	entrance.hints.append("Your echo holds it. Run right and jump.")
 	var weight := Chamber.new(
 		"The counterweight",
 		Vector2(348, 450),
@@ -74,8 +76,8 @@ static func tower(three_bells := false) -> Array[Chamber]:
 		"The switch on the left wakes the bells."
 	)
 	weight.bells = [3]
-	weight.hints.append("Stay until the lift touches down. The third bell will bring you back.")
-	weight.hints.append("After the third bell, jump onto the lift as your echo lowers it.")
+	weight.hints.append("Wait for all three bells, even after the kick.")
+	weight.hints.append("Jump on as your echo lowers the lift.")
 	weight.lift = Vector3(510, 246, 165)
 	weight.low_stop = 446
 	weight.door_mask = 0
@@ -85,17 +87,21 @@ static func tower(three_bells := false) -> Array[Chamber]:
 		Vector2(857, 385),
 		[Vector3(-6, 451, 535), Vector3(298, 352, 166), Vector3(-8, 252, 268), Vector3(609, 385, 365)],
 		[Vector2(168, 451), Vector2(156, 252)],
-		"Hold each switch for two bells. Use the middle step to reach the upper one."
+		"Two switches. Two echoes."
 	)
 	duet.bells = [2, 2]
+	duet.hints.append("Wait two bells on each switch.")
+	duet.hints.append("Jump up to the middle step, then left.")
 	var shoulder := Chamber.new(
 		"On your shoulders",
 		Vector2(192, 450),
 		Vector2(862, 280),
 		[Vector3(-10, 450, 620), Vector3(642, 280, 340)],
 		[],
-		"Wait between the gold marks. Jump onto the blue line, then jump to the door."
+		"That door is a whole cat too high."
 	)
+	shoulder.hints.append("Wait between the gold marks for two bells.")
+	shoulder.hints.append("Land on the blue line. Jump again.")
 	shoulder.solid_echoes = true
 	shoulder.bell_zone = Rect2(501, 450, 109, 1)
 	var spire := Chamber.new(
@@ -104,21 +110,23 @@ static func tower(three_bells := false) -> Array[Chamber]:
 		Vector2(103, 175),
 		[Vector3(294, 469, 684), Vector3(-10, 175, 272)],
 		[],
-		"The gold marks on the floor are listening for a jump."
+		"The gold strip listens for a leap."
 	)
 	spire.solid_echoes = true
 	spire.bell_zone = Rect2(294, 469, 159, 1)
 	spire.jump_floor = 0
-	spire.hints.append("Jump from the gold marks. The second bell catches you in the air.")
-	spire.hints.append("Jump onto the blue line before your echo jumps. Ride it up and leap left.")
+	spire.hints.append("The second bell catches you in midair.")
+	spire.hints.append("Board before your echo jumps. Ride up, leap left.")
 	var minute := Chamber.new(
 		"The long hand",
 		Vector2(681, 447),
 		Vector2(108, 167),
 		[Vector3(372, 447, 606), Vector3(-8, 167, 248)],
 		[Vector2(833, 447)],
-		"Wait on the switch for two bells. Then catch the hand below six and ride left."
+		"The long hand can carry you."
 	)
+	minute.hints.append("Two bells on the right. Wait under the clock.")
+	minute.hints.append("Jump at 5s remaining. Ride up and leap left.")
 	minute.clock_ride = true
 	var chime := Chamber.new(
 		"The last chime",
@@ -129,8 +137,8 @@ static func tower(three_bells := false) -> Array[Chamber]:
 		"The hand waits for both switches."
 	)
 	chime.bells = [1, 2]
-	chime.hints.append("One toll below. Two above. Where does your first echo run?")
-	chime.hints.append("Climb the first cat to the high switch. On lap three, jump off a running cat onto the hand.")
+	chime.hints.append("Climb the first echo to the high switch.")
+	chime.hints.append("Leap from a running echo to the hand. Ride up.")
 	chime.solid_echoes = true
 	chime.clock_ride = true
 	chime.hand_waits = true
@@ -140,8 +148,10 @@ static func tower(three_bells := false) -> Array[Chamber]:
 		entrance.start,
 		[entrance.stone[1], entrance.stone[0]],
 		[Vector2(716, 362)],
-		"Keep the light on until the chain lets go."
+		"Do you remember that first walk to the switch?"
 	)
+	return_room.hints.append("Stay on the switch until the chain unwinds.")
+	return_room.hints.append("When time stops, follow your echo to the door.")
 	return_room.rescue = true
 	return_room.bells = []
 	if three_bells:
