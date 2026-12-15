@@ -1,15 +1,15 @@
 # Clockwork Rebellion
 
-The tower rings when you step on a switch or jump from the gold marks. The last toll turns your route into an echo. Move again and the two of you play the next lap together. Eight rooms, one keyboard, local progress.
+The tower rings when you step on a switch or jump from the gold marks. The last toll turns your route into an echo. Move again and the two of you play the next lap together. Nine rooms, one keyboard, local progress.
 
-Open `project.godot` in Godot 4.7.2. For **Three Bells**, open [the three-room scene](scenes/three_bells.tscn) and press F6. For the full eight-room story, press F5. Each route keeps its own save. The clock waits for your first move on each lap.
+Open `project.godot` in Godot 4.7.2. Press F5 to play the story. To practice a catch, open [Rescue](scenes/rescue.tscn) and press F6. For a three-room run, open [Three Bells](scenes/three_bells.tscn) and press F6. Each route keeps its own save. The clock waits for your first move on each lap.
 
 | Input | Action |
 | --- | --- |
 | A / D or arrows | Move |
 | Space, W or Up | Jump. Hold for more height. |
 | R / Backspace | Retry the lap with echoes intact / remove the last echo |
-| H | Cycle through clues, then hide them. Three Bells gives three clues per room. |
+| H | Cycle through clues, then hide them. Rescue and Three Bells have three clues per room. |
 | Esc | Pause or resume. R while paused resets the entire room. |
 | M / T / V | Toggle sound, quieter ticking or reduced motion |
 | F11 or Alt + Enter | Toggle fullscreen where the host permits |

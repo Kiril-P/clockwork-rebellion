@@ -2,9 +2,11 @@
 
 Walking or jumping starts a ten-second lap. A plate or a strip of gold starts a sequence of bells. The clock marks each note in gold. On the final toll the room turns blue, the echo stays at the point it was caught, and the live cat retraces its steps. Move to start the replay. The pendulum keeps ticking at 72 BPM while the lap waits for input.
 
-[Three Bells](../scenes/three_bells.tscn) plays rooms 2, 5 and 7 in sequence. The short run saves separately, remembers the first trip to the switch and ends on the fourth bell. The full campaign resolves the mystery.
+[Three Bells](../scenes/three_bells.tscn) plays rooms 2, 5 and 8 in sequence. The short run saves separately, remembers the first trip to the switch and ends on the fourth bell. The full campaign resolves the mystery.
 
-**Spoilers for all eight rooms.**
+[Rescue](../scenes/rescue.tscn) lets you practice room 6 with its own save. Press Space after the ending to try another route.
+
+**Spoilers for all nine rooms.**
 
 | Room | Discovery |
 | --- | --- |
@@ -13,6 +15,7 @@ Walking or jumping starts a ten-second lap. A plate or a strip of gold starts a 
 | A pair of hands | Hold each switch for two bells. Take the middle step to the upper switch. |
 | On your shoulders | A cyan line marks a solid echo. Wait between the gold marks for two bells, land on the blue line and jump again. |
 | The echo ladder | Jump from the gold marks. The first bell sounds on takeoff and the second catches the cat at the top. Jump onto the moving echo before it rises. Hold left to stay aboard, then leap left again. |
+| Rescue | Run right on the lower ledge and jump from the gold strip. The bells put you on the balcony. Jump right from the edge. Your echo becomes solid as it rises. Ride it, then jump again to reach the door. |
 | The long hand | Stay on the right switch until the second bell. Stand below the dial, jump as the hand descends, ride it up the left side and jump to the door. |
 | The last chime | The lower switch takes one toll. Climb that cat and wait for two tolls at the upper switch. On lap three, jump onto a running cat and leap to the waiting clock hand. When both switches light up, it swings up to the exit. |
 | The winder | The first helper has been winding the clock. Hold the opposite switch to pull its original route backwards. When it reaches the arch, the mechanism stops. Follow it. |
@@ -31,5 +34,7 @@ Give a fresh player the controls and let them try Three Bells before showing a s
 - Do players connect the bounce on the second strike with the lift rising under them on the next lap?
 - Can they predict what the tower will do when they jump from the gold marks?
 - Can the player explain why the same cat is useful on its way to a switch and once it gets there?
+
+In Rescue, watch where the player looks on the balcony. Do they expect the cat below to catch them? After a miss, can they tell when to change the upper jump and when to record a new lower jump?
 
 Note which clue, if any, unlocked each room. Ask which moment they would show another player. In the full story, wait for the player to name the figure behind the glass.

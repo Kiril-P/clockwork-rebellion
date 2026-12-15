@@ -8,6 +8,10 @@
 - “try out different things and we can playtest and try and zoom in on 1.” The separate dial exercise was confusing. Keep the runner and the effect of every action visible in one room.
 - “Push it closer to #5 with a larger runner and flowing scarf.” The larger silhouette still matters. The first runner and both later scarf designs were rejected.
 
+## Rescue · 15 December 2026
+
+Kiril chose “A · Rescue — jump into a gap and get caught from below” for the next echo ride. Record the lower jump first so the balcony gives a clear view of the catch. The cyan foothold appears only when the echo leaves the runway. Walking off the balcony used to let the rider board a running cat and skip the leap. A miss now keeps the recording so the player can change one jump at a time.
+
 ## Three Bells · 15 December 2026
 
 Kiril asked for three puzzles worth playing after the [audit](fun-audit.md). In the short route, a recording should matter before it comes to rest. Let the player keep a missed leap. Give the final clock hand a place to wait so the player can board it before both switches come on. Offer clues one at a time with H and keep the last clue out of the automatic prompts. [Route and playtest questions](design.md).
