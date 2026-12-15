@@ -6,13 +6,15 @@ Open `project.godot` in Godot 4.7.2. Press F5 to play the story. To practice a c
 
 | Input | Action |
 | --- | --- |
-| A / D or arrows | Move |
-| Space, W or Up | Jump. Hold for more height. |
-| R / Backspace | Retry the lap with echoes intact / remove the last echo |
+| A / D or arrows | Move. If you hold both directions, the last one wins. |
+| Space, W or Up | Tap for a short jump or hold for up to 0.2 seconds for more height. |
+| R / Backspace | Retry instantly with echoes intact / remove the last echo |
 | H | Cycle through clues, then hide them. Rescue and Three Bells have three clues per room. |
 | Esc | Pause or resume. R while paused resets the entire room. |
 | M / T / V | Toggle sound, quieter ticking or reduced motion |
 | F11 or Alt + Enter | Toggle fullscreen where the host permits |
+
+After a fall, move or jump to cut the rewind short. Hold a direction and press R to start running immediately. A fall or a bell waits for a new press, so you can keep holding the direction and tap jump when you’re ready.
 
 The dial counts in gold. Blue means the tower caught your echo. While the clock waits, you can see where the bell caught each cat. Progress saves at each door. Audio and motion preferences save immediately. After the last room, Space starts another climb.
 

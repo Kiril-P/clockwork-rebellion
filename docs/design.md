@@ -24,6 +24,7 @@ Walking or jumping starts a ten-second lap. A plate or a strip of gold starts a 
 
 - Store the position, signed pose and switch contacts at every step. Replaying a memory reads these samples directly so a changed lift cannot alter the recorded path. The last pose holds at the end of the run. A cat caught at the top of a jump stays in the air.
 - Leaving a plate or marked ledge too soon cancels the count. Once the tower catches a jumping cat, the next lap can use it as a moving platform. A fall, the end of an unfinished ten-second lap or R retries with the existing echoes. Backspace removes the newest echo. Esc then R clears the room.
+- After a fall or timeout, the view briefly replays the failed route backwards while the next lap waits at its start. The first movement or jump interrupts the rewind. R and Backspace skip the rewind. A bell, fall or undo waits for a fresh press. R with a direction held starts moving on the next physics step.
 - Only a door crossing saves progress. The figure inside the glass repeats the first helper’s route up to its last switch contact before the crossing. Save it locally with the next room. A missing or malformed memory has a playable substitute.
 - Reversing the last route depends on the player staying on the switch. Letting go pauses the rescue. At the end the music and machinery stop. After two seconds, one tick breaks the silence.
 

@@ -8,6 +8,10 @@
 - “try out different things and we can playtest and try and zoom in on 1.” The separate dial exercise was confusing. Keep the runner and the effect of every action visible in one room.
 - “Push it closer to #5 with a larger runner and flowing scarf.” The larger silhouette still matters. The first runner and both later scarf designs were rejected.
 
+## Respawning · 15 December 2026
+
+Kiril chose “B on a fall, A on R.” A fall retraces the missed jump for up to 0.2 seconds. Pressing a direction or jumping cuts straight to play. R snaps the cat back with a spark at its paws. Keep the blue bells for a new echo. A held key only starts a run by itself when the player deliberately retries with R.
+
 ## Rescue · 15 December 2026
 
 Kiril chose “A · Rescue — jump into a gap and get caught from below” for the next echo ride. Record the lower jump first so the balcony gives a clear view of the catch. The cyan foothold appears only when the echo leaves the runway. Walking off the balcony used to let the rider board a running cat and skip the leap. A miss now keeps the recording so the player can change one jump at a time.

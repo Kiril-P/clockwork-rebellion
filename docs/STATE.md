@@ -2,11 +2,17 @@
 
 Play as [Bell collar in Dusk](STYLE_LOCK.md) in all nine rooms. Open `project.godot` in Godot 4.7.2 and press F5. The clock starts on your first move. Wait on the left switch for two bells, then jump right on the next lap. [Controls and checks](../README.md) · [Playthrough with spoilers](design.md).
 
+## Controls · 15 December 2026
+
+Try [Rescue](../scenes/rescue.tscn) with F6. Miss a catch, then press R while holding right. A fall retraces your route until you act. R starts you running immediately. Try a short tap and a full jump from the same spot.
+
+All 21 tests passed after a clean Godot 4.7.2 import on Linux. Scripted keyboard runs cleared the story, Three Bells and Rescue. At full speed, releasing a direction now carries the cat 0.82 pixels instead of 2.18. Reversing direction moves the cat back on the next physics step. The new catch worked across 1,175 of 1,242 scripted takeoff combinations, including 21 that missed before the first frame of the rising echo was included. These are input combinations, not a player success rate.
+
 ## Rescue · 15 December 2026
 
 Play the sixth room directly with [Rescue](../scenes/rescue.tscn) and F6. It has a separate save. A missed catch returns you to the balcony. Backspace takes you down to record another jump. Story saves from version 1 resume in the same room, even if you had already climbed past Echo Ladder.
 
-All 19 kit tests passed after a clean Godot 4.7.2 import on Linux. Keyboard runs cleared Rescue, Three Bells and the nine-room story. Reloading at Rescue preserved the first helper’s route through the ending. All 42 Rescue captures stayed within the 16-colour palette at 812×375, 1920×1080 and 1366×768.
+Reloading at Rescue preserved the first helper’s route through the ending. All 42 Rescue captures stayed within the 16-colour palette at 812×375, 1920×1080 and 1366×768.
 
 ## Three Bells · 15 December 2026
 
