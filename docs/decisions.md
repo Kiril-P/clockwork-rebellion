@@ -8,32 +8,37 @@
 - “try out different things and we can playtest and try and zoom in on 1.” The separate dial exercise was confusing. Keep the runner and the effect of every action visible in one room.
 - “Push it closer to #5 with a larger runner and flowing scarf.” The larger silhouette still matters. The first runner and both later scarf designs were rejected.
 
-## Character casting · 15 December 2026
+## Pixel workshop · 15 December 2026
 
-Kiril rejected both hooded runners. Choose the character from a playable scene before styling the other rooms.
+Kiril rejected the previous study as “too AI”. Test a consistent room before applying anything to the campaign.
 
-1. Read the pose at game size like the 96px ONE MORE HIT lead. Check Goblin Payday for the silhouette at a distance.
-2. Start from complete hand-animated characters. Keep the original faces, head proportions and outlines.
-3. Check [Clembod’s movement](https://clembod.itch.io/warrior-free-animation-set), [Akoro’s bird](https://akoro.itch.io/pixel-bird-animated-free-size64x64) and [the Critters mouse](https://foozlecc.itch.io/realm-of-critters-mouse-warrior) in motion. Compare [the inventor](https://ilikepixel.itch.io/free-use-of-engineer-adventurer-continuous-update) and [the apprentice](https://ypalmer.itch.io/adventurer-girl-pixel-art-spritesheet) at the same scale.
-4. Let the original hair, ears, plumage or clothing carry the motion. Retire the separate ribbon and face overlays.
-5. Give each lead a job inside a clock tower.
-6. Hold the chamber, clock light, camera and interface fixed in *A pair of hands*.
-7. Render at 800×450 so the crest clears the stonework above the spawn. Use whole pixels and nearest filtering. Anchor feet to the same contact line.
-8. Use brass, warm cream and russet for living figures. Keep the same pose and contours in the cyan echoes.
-9. Compare the reversal, the instant the feet lift and the landing in the same recorded jump.
-10. Drop any option that only reads in a close-up. Choose from actual Godot frames before committing a campaign look.
+1. Use [Can It Code?’s 16-colour process](https://www.youtube.com/watch?v=cr_1P_t2SoI&t=61s), with one palette shared by the room, characters and UI.
+2. Keep the giant working clock from idea 5. Separate the hands from the glass.
+3. Look for GODFARM’s chunky silhouettes in [rvros’s Adventurer](https://rvros.itch.io/animated-pixel-hero) and [OboroPixel’s free cat](https://oboropixel.itch.io/character-animations).
+4. Use ONE MORE HIT’s Night Steel as a reference for quiet shadow shapes behind the runner.
+5. Compose at 320×180. One pixel equals three world units. Never resample a moving sprite.
+6. Reserve bright gold for the live runner and cyan for echoes and powered circuits.
+7. Keep the artist’s animation, including the scarf. Align by the floor line, never by a changing outline.
+8. Keep one bitmap face and a fixed side camera. Use whole positions for art, full precision for collisions.
+9. Test two switches, two recordings and a jump across the dial in *A pair of hands*.
+10. Reject fringes, stray colours, drifting features, noisy edges and uneven outlines.
 
-![The same turn and jump, from left to right — Chime, Brass, Nell](runner-study.gif)
+### Play the same jump
 
-| Runner | What to watch for | Animation source |
-| --- | --- | --- |
-| A · Chime | A cuckoo out of its clock. At rest, Chime opens its beak on alternate tocks. Its crest and wings fold into the fall. | [Pixel Bird by Akoro](https://akoro.itch.io/pixel-bird-animated-free-size64x64) |
-| B · Brass | A mechanic in a rust-red jacket. Goggles and ears lift as he falls. His boots compress when he hits a plate. | [Engineer Adventurer by HELLOJACK](https://ilikepixel.itch.io/free-use-of-engineer-adventurer-continuous-update) |
-| C · Nell | A clockmaker’s apprentice. She blinks at rest. Her ponytail and bent knee give the leap a different profile from the run. | [Adventurer Girl by YPalmer](https://ypalmer.itch.io/adventurer-girl-pixel-art-spritesheet) |
+Open [A pair of hands](../tests/runner_study/compare.tscn) in Godot 4.7.2 and press F6. Tab swaps the runner and both echoes on the current animation frame. B switches between Dusk and Sunset. Settings and room progress live in memory during the study.
 
-Open [the study](../tests/runner_study/compare.tscn) in Godot 4.7.2 and press F6. Tab changes the live character and all recordings in place. Move with A and D, jump with Space and use E on a switch to leave a recording. The study keeps the campaign save separate.
+Move with A and D. Go left and press E on the floor switch. On the next lap, jump up to the middle step with Space, go left to the balcony and press E again. On the third lap jump to the right while the two echoes hold the door open. R retries the current lap. Backspace removes the last recording.
 
-Each sheet pairs the adapted character with a cyan copy of every pose. The artists’ movement is preserved. Colours, outlines, size, timing and contact points are adapted for the tower. These packs belong to their creators. Use the linked pages for the original downloads and terms.
+![Apprentice running through the two recorded routes in Dusk](runner-study.gif)
+
+| Choice | What to watch |
+| --- | --- |
+| Wind-up apprentice | [rvros’s Adventurer](https://rvros.itch.io/animated-pixel-hero) with a brass key fitted to the strap. It slips behind the scarf on the way down. |
+| Tower cat | [OboroPixel’s cat](https://oboropixel.itch.io/character-animations) has a pale silhouette, a long tail and a low run. Watch the change in height between standing and jumping. |
+| Dusk | The clear arches leave a band of sky behind the upper switch. |
+| Sunset | Ivy, lanterns and a roofline frame the same jump. |
+
+The drawings are adapted from the artists’ animation packs. [Source paintings, prompts, credits and conversion](pixel-sources.md) record the inputs and the steps for the next room. The campaign needs an approved frame before adopting a look.
 
 ## First playtest · Superseded
 

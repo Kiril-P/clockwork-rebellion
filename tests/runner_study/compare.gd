@@ -38,12 +38,11 @@ func _ready() -> void:
 	get_window().content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
 	enter(DUET)
 	(view as Preview).change_runner(0)
-	view.flash("%s    ·    Tab  change runner" % Preview.CAST[0].name, 3.0)
+	view.flash("TAB   Runner     B   Backdrop     H   Hint", 3.0)
 
 
 func enter(_index: int) -> void:
 	_begin_lap(DUET, StudyRun.new(tower[DUET]))
-	view.glass_tint = Color("fffaff")
 
 
 func checkpoint() -> void:
@@ -52,9 +51,14 @@ func checkpoint() -> void:
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if event.pressed and not event.echo and event.keycode == KEY_TAB:
-		var preview := view as Preview
+	if not event.pressed or event.echo:
+		return
+	var preview := view as Preview
+	if event.keycode == KEY_TAB:
 		preview.change_runner((preview.runner + 1) % Preview.CAST.size())
 		preview.flash(preview.actor.name, 1.0)
+	elif event.keycode == KEY_B:
+		preview.backdrop = (preview.backdrop + 1) % Preview.ROOMS.size()
+		preview.queue_redraw()
 	else:
 		super._unhandled_key_input(event)

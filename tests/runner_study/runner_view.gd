@@ -1,123 +1,61 @@
 extends TowerView
 
-const LAMP := preload("res://tests/runner_study/art/amber.png")
-const METAL := preload("res://tests/runner_study/art/hinge.png")
-const VAULT := preload("res://tests/runner_study/art/vault.png")
-const GRID := 1.2
+const Layout := preload("res://tests/runner_study/layout.gd")
+const ROOMS := [
+	preload("res://tests/runner_study/art/belfry.png"),
+	preload("res://tests/runner_study/art/hall.png"),
+]
+const PARTS_SHEET := preload("res://tests/runner_study/art/hardware.png")
+const LETTERS := preload("res://tests/runner_study/art/m5x7.ttf")
+const GRID := 3
 const STEP := 56
 const RUN := 1000
 const AIR := 2000
 const LAND := 3000
+const P := Layout.PALETTE
 
-# Idle and stride frames are contiguous. Air and impact use timed holds.
+# The cast shares an input timeline. Each actor has its own drawings.
 const CAST := [
 	{
-		"name": "Chime",
-		"sheet": preload("res://tests/runner_study/art/bird.png"),
-		"idle": 2,
-		"stride": 4,
-		"air": [6, 8, 9, 10, 11, 11, 12, 12, 12, 7],
-		"land": [6, 6, 1],
+		"name": "Apprentice",
+		"sheet": preload("res://tests/runner_study/art/apprentice.png"),
+		"idle": 4,
+		"stride": 6,
+		"air": [12, 12, 13, 13, 13, 13, 14, 15, 14, 15],
+		"land": [11, 11, 10],
 	},
 	{
-		"name": "Brass",
-		"sheet": preload("res://tests/runner_study/art/smith.png"),
-		"idle": 6,
-		"stride": 14,
-		"air": [20, 21, 22, 23, 24, 25, 25, 26, 26, 27],
-		"land": [29, 30, 31],
-	},
-	{
-		"name": "Nell",
-		"sheet": preload("res://tests/runner_study/art/girl.png"),
-		"idle": 12,
-		"stride": 8,
-		"air": [20],
-		"land": [21, 21, 0],
+		"name": "Tower cat",
+		"sheet": preload("res://tests/runner_study/art/cat.png"),
+		"idle": 8,
+		"stride": 10,
+		"air": [18, 19, 20, 21, 21, 22, 23, 24, 25, 24],
+		"land": [19, 18, 0],
 	},
 ]
 
+var backdrop := 1
 var runner := 0
 var actor: Dictionary:
 	get:
 		return CAST[runner]
 
-var letters := TYPE.duplicate() as FontFile
+var letters := LETTERS.duplicate() as FontFile
 
 
 func _ready() -> void:
 	letters.antialiasing = TextServer.FONT_ANTIALIASING_NONE
 	letters.hinting = TextServer.HINTING_NONE
 	letters.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_DISABLED
-	wheel_colors = ["9486a3", "b399ab", "c9adae", "9a84a1", "846f90"]
-	sky = LAMP
-	get_window().content_scale_size = Vector2i((FULL.size / GRID).round())
-	scale = Vector2.ONE / GRID
+	get_window().content_scale_size = Layout.SCREEN
+	get_window().content_scale_stretch = Window.CONTENT_SCALE_STRETCH_INTEGER
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 
 
 func change_runner(index: int) -> void:
 	runner = index
-	get_window().title = "Clockwork Rebellion    /    %s    /    Tab to switch" % actor.name
+	get_window().title = "Clockwork Rebellion    /    %s    /    Tab to switch    /    B for backdrop" % actor.name
 	queue_redraw()
-
-
-func _advance_trail() -> void:
-	if not reduced and run.floor_index == -1:
-		if run.pos.distance_to(prior_pos) > 14:
-			trail.push_back(run.pos + Vector2(0, -13))
-			if trail.size() > 7:
-				trail.pop_front()
-			prior_pos = run.pos
-	elif not trail.is_empty():
-		trail.pop_front()
-
-
-func _draw_trail() -> void:
-	for i in trail.size():
-		var mote := trail[i] + Vector2(0, (i % 3 - 1) * 4)
-		var radius := 1.15 + i * 0.44
-		_light(mote, 25, Color(GOLD, 0.08 + i * 0.018))
-		draw_circle(mote, radius, Color("fff3a6", 0.42 + i * 0.08))
-
-
-# The stone and mechanism sheets have been resampled to a quarter
-# of their original dimensions before palette reduction.
-func _part(rect: Rect2, clip: Rect2, tint := Color.WHITE) -> void:
-	draw_texture_rect_region(METAL, rect, Rect2(clip.position * 0.25, clip.size * 0.25), tint)
-
-
-func _stone_piece(rect: Rect2, clip: Rect2, tint := Color.WHITE) -> void:
-	draw_texture_rect_region(VAULT, rect, Rect2(clip.position * 0.25, clip.size * 0.25), tint)
-
-
-func _socket(door: Vector2, side: int, index: int) -> Vector2:
-	return door + Vector2(side * (57 + index * 23), -43 - index * 30)
-
-
-func _wire_height(_index: int, from: Vector2) -> float:
-	return 484.0 if from.y >= 379 else 438.0
-
-
-func _terminal(points: PackedVector2Array, dest: Vector2, lit: bool) -> void:
-	var low := points[-3]
-	var high := points[-4]
-	var count := floori(absf(low.x - high.x) / 176.0)
-	for j in count:
-		var buckle := low.lerp(high, (j + 0.5) / count)
-		var clip := Rect2(buckle - Vector2(4, 7), Vector2(8, 14))
-		draw_rect(clip, INK)
-		draw_rect(clip.grow(-1.5), Color("86654b"))
-		draw_rect(clip.grow(-1.5).grow_side(SIDE_BOTTOM, -7), Color("e6c690"))
-	var join := Vector2(run.room.exit.x + signf(dest.x - run.room.exit.x) * 44, dest.y)
-	draw_line(dest, join, INK, 10)
-	draw_line(dest, join, Color("a96d44"), 7)
-	draw_line(dest, join, MINT if lit else GOLD, 3)
-	var frame := Rect2(dest - Vector2(10, 14), Vector2(20, 28))
-	draw_rect(frame, INK)
-	draw_rect(frame.grow(-1.5), Color("a66a44"))
-	draw_rect(frame.grow(-3), Color("eed096"))
-	draw_rect(frame.grow(-5), Color("252439"))
-	super._terminal(points, dest, lit)
 
 
 func _cell(pose: int) -> int:
@@ -127,22 +65,19 @@ func _cell(pose: int) -> int:
 		return actor.air[(pose - AIR) * actor.air.size() / 100]
 	if pose >= RUN:
 		return actor.idle + (pose - RUN) * actor.stride / (STEP * 2)
-	# Chime opens his beak on alternate tocks, even before the first move.
-	var beat := (pose - 1) % 200
-	if actor.name == "Chime" and beat >= 50 and beat < 70:
-		return [13, 14, 14, 13, 15][(beat - 50) / 4]
 	return ((pose - 1) / 8) % actor.idle
 
 
-func _clip(cell: int, ghost: bool) -> Rect2:
-	var y := (cell / 8) * 80
+func _clip(cell: int, ghost: bool) -> Rect2i:
+	var tile := Vector2i(cell % Layout.COLUMNS, cell / Layout.COLUMNS)
+	var origin := tile * Layout.FRAME
 	if ghost:
-		y += actor.sheet.get_height() / 2
-	return Rect2((cell % 8) * 96, y, 96, 80)
+		origin.y += actor.sheet.get_height() / 2
+	return Rect2i(origin, Layout.FRAME)
 
 
 func _actor(
-	at: Vector2, signed_pose: int, track: Recording, ghost: bool, on_switch: bool, opacity := 1.0
+	at: Vector2, signed_pose: int, track: Recording, ghost: bool, on_switch: bool, _opacity := 1.0
 ) -> void:
 	if ghost and not run.active and at.distance_to(run.pos) < 65.0:
 		return
@@ -151,76 +86,195 @@ func _actor(
 		pose = 1 + int((age - entered) * 60) % Recording.LENGTH
 	elif ghost and run.frame_index() >= track.frames.size():
 		pose = 1 + run.frame_index()
-	var foot := (at - Vector2(0, ClockRun.PLATE_HEIGHT if on_switch else 0)).snapped(Vector2.ONE * GRID)
-	_light(foot - Vector2(0, 40), 136, Color(MINT if ghost else GOLD, 0.22 if ghost else 0.1))
-	draw_set_transform(foot, 0, Vector2(signi(signed_pose), 1) * GRID)
+	var foot := (at / GRID).round()
+	if on_switch:
+		foot.y -= roundf(ClockRun.PLATE_HEIGHT / GRID)
+	draw_set_transform(foot, 0, Vector2(signi(signed_pose), 1))
 	draw_texture_rect_region(
-		actor.sheet, Rect2(-48, -76, 96, 80), _clip(_cell(pose), ghost), Color(1, 1, 1, opacity)
+		actor.sheet, Rect2i(-Layout.FEET, Layout.FRAME), _clip(_cell(pose), ghost)
 	)
 	draw_set_transform(Vector2.ZERO)
 
 
-func _word(value: String, at: Vector2, size: int, color: Color, _outline := 5) -> void:
-	# The font's em is 1400 units. A stem spans 75, so a 23px face
-	# maps to a single whole pixel at this viewport size.
-	var face := 23
-	if size >= 36:
-		face = 46
-	if size > 55:
-		face = 68
-	var width := letters.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, face).x
-	if width * GRID > 916:
-		face = floori(face * 916 / (width * GRID))
-		width = letters.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, face).x
-	var point := (at / GRID - Vector2(width / 2, 0)).round()
-	var stroke := 2 if face < 30 else 3
-	draw_set_transform(point * GRID, 0, Vector2.ONE * GRID)
-	draw_string_outline(letters, Vector2.ZERO, value, HORIZONTAL_ALIGNMENT_LEFT, -1, face, stroke, INK)
-	draw_string(letters, Vector2.ZERO, value, HORIZONTAL_ALIGNMENT_LEFT, -1, face, color)
+func _hardware(part: String, at: Vector2) -> void:
+	var src: Rect2i = Layout.HARDWARE[part]
+	draw_texture_rect_region(PARTS_SHEET, Rect2(at.round(), src.size), src)
+
+
+func _clock_hand(angle: float, length: float, width: float) -> void:
+	var shoulder := length - 5
+	var shape := PackedVector2Array([
+		Vector2(-10, 0), Vector2(-7, -2), Vector2(-4, -1), Vector2(3, -width),
+		Vector2(shoulder - 3, -1), Vector2(shoulder, -width - 1),
+		Vector2(length, 0), Vector2(shoulder, width + 1), Vector2(shoulder - 3, 1),
+		Vector2(3, width), Vector2(-4, 1), Vector2(-7, 2),
+	])
+	draw_set_transform(Layout.AXLE + Vector2.DOWN, angle)
+	draw_colored_polygon(shape, P[0])
+	draw_set_transform(Layout.AXLE, angle)
+	draw_colored_polygon(shape, P[10])
+	draw_line(Vector2.ZERO, Vector2(length - 1, 0), P[11], 1)
+	draw_circle(Vector2(shoulder, 0), 1.1, P[8])
 	draw_set_transform(Vector2.ZERO)
 
 
-func _chronometer() -> void:
-	var center := Vector2(429, 28)
-	_light(center, 75, Color(MINT, 0.26))
-	draw_circle(center, 22, INK)
-	draw_circle(center, 19, Color("237789"))
-	draw_circle(center, 17, MINT)
-	draw_circle(center, 14, INK)
-	for x in [427, 437]:
-		draw_colored_polygon(PackedVector2Array([Vector2(x - 9, 28), Vector2(x, 20), Vector2(x, 36)]), MINT)
-	for x in [366, 594]:
-		draw_line(Vector2(x - 26, 28), Vector2(x + 26, 28), Color("46828f"), 2.0)
-		draw_line(Vector2(x - 16, 28), Vector2(x + 16, 28), Color("8cffff"), 1.5)
-		draw_set_transform(Vector2(x, 28), PI / 4.0)
-		draw_rect(Rect2(-3, -3, 6, 6), MINT)
+func _backdrop() -> void:
+	draw_texture(ROOMS[backdrop], Vector2.ZERO)
+	var turn := TAU * run.time / Recording.LENGTH
+	_clock_hand(turn / 12.0 - 2.66, 22, 2)
+	_clock_hand(turn - PI / 2, 32, 1)
+	draw_circle(Layout.AXLE, 5, P[1])
+	draw_circle(Layout.AXLE, 4, P[10])
+	draw_circle(Layout.AXLE, 3, P[8])
+	draw_circle(Layout.AXLE, 2, P[13])
+	draw_rect(Rect2(Layout.AXLE - Vector2.ONE, Vector2.ONE), P[12])
+	var spin := 0.0 if reduced else turn
+	for hub in [Vector2(1, 123), Vector2(258, 174), Vector2(292, 159)]:
+		draw_set_transform(hub, spin if hub.x > 280 else -spin)
+		_hardware("wheel", Vector2(-19, -19))
 		draw_set_transform(Vector2.ZERO)
 
 
-func _watch(at: Vector2) -> void:
-	draw_circle(at, 19, INK)
-	draw_rect(Rect2(at - Vector2(5, 23), Vector2(10, 4)), GOLD)
-	draw_circle(at, 16, Color("976338"))
-	draw_circle(at - Vector2(0, 1), 14, GOLD)
-	draw_circle(at, 12, INK)
-	draw_circle(at, 10, Color("ffedc5"))
-	draw_line(at + Vector2(0, -7), at, INK, 3)
-	draw_line(at, at + Vector2(6, 2), INK, 3)
-	draw_circle(at, 2, INK)
+func _stone(ledge: Vector3) -> void:
+	var x := roundi(ledge.x / GRID)
+	var y := roundi(ledge.y / GRID)
+	var width := roundi((ledge.x + ledge.z) / GRID) - x
+	var tile: Rect2i = Layout.HARDWARE.stone
+	# Keep both corbels intact. Repeat the central stone without stretching it.
+	var cap := 11
+	var end := width - cap
+	var left := Rect2i(tile.position.x, tile.position.y, cap, tile.size.y)
+	var right := Rect2i(tile.end.x - cap, tile.position.y, cap, tile.size.y)
+	draw_texture_rect_region(PARTS_SHEET, Rect2i(Vector2i(x, y), left.size), left)
+	draw_texture_rect_region(PARTS_SHEET, Rect2i(Vector2i(x + end, y), right.size), right)
+	for along in range(cap, end, 10):
+		var span := mini(10, end - along)
+		var clip := Rect2i(tile.position.x + 17, tile.position.y, span, 11)
+		draw_texture_rect_region(PARTS_SHEET, Rect2i(Vector2i(x + along, y), clip.size), clip)
 
 
-func _room_label() -> void:
-	var title := run.room.title.to_upper()
-	var width := letters.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 23).x * GRID
-	_watch(Vector2(36, 31))
-	_word(title, Vector2(65 + width / 2, 38), 26, GOLD)
-	if not run.room.rescue:
-		draw_texture_rect_region(actor.sheet, Rect2(728, 6, 48, 40), _clip(0, true))
-		_word("ECHOES  %d / %d" % [run.history.size(), ClockRun.MAX_COPIES], Vector2(856, 38), 26, MINT)
+func _circuit(index: int, pad: Vector2, door: Vector2, powered: bool) -> void:
+	# Two copper paths, each routed to its own lamp on the door jamb.
+	var socket := door + Vector2(-20, -9 - index * 9)
+	var elbow := Vector2(198 - index * 6, 164 - index * 24)
+	var line := PackedVector2Array([pad + Vector2(0, 8)])
+	if index == 1:
+		line.append(pad + Vector2(0, 16))
+		line.append(Vector2(92, pad.y + 16))
+		line.append(Vector2(92, elbow.y))
+	else:
+		line.append(Vector2(pad.x, elbow.y))
+	line.append(elbow)
+	line.append(Vector2(elbow.x, socket.y))
+	line.append(socket)
+	var charge: Color = P[15] if powered else P[9]
+	draw_polyline(line, P[0], 3.0)
+	draw_polyline(line, charge, 1.0)
+	var contact := pad + Vector2(0, 7)
+	draw_rect(Rect2(contact - Vector2(2, 1), Vector2(5, 3)), P[1])
+	draw_rect(Rect2(contact - Vector2(1, 0), Vector2(3, 2)), charge)
+	draw_rect(Rect2(socket - Vector2(3, 3), Vector2(7, 7)), P[0])
+	draw_rect(Rect2(socket - Vector2(2, 2), Vector2(5, 5)), P[9])
+	draw_rect(Rect2(socket - Vector2(1, 1), Vector2(3, 3)), P[15] if powered else P[1])
+
+
+func _machines() -> void:
+	var door := (run.room.exit / GRID).round()
+	for ledge in run.room.stone:
+		_stone(ledge)
+	_hardware("ivy", Vector2(10, 89))
+	_hardware("ivy", Vector2(300, 133))
+	_hardware("open" if run.door_open else "closed", door - Vector2(16, 41))
+	for i in run.room.plates.size():
+		var pad := (run.room.plates[i] / GRID).round()
+		var on := bool(run.powered & (1 << i))
+		_circuit(i, pad, door, on)
+		_hardware("switch", pad - Vector2(10, 4 if on else 6))
+		if on:
+			draw_rect(Rect2(pad - Vector2(9, 2), Vector2(18, 3)), P[14])
+			draw_rect(Rect2(pad - Vector2(9, 2), Vector2(18, 1)), P[15])
+
+
+func _draw_trail() -> void:
+	for i in trail.size():
+		var point := (trail[i] / GRID).round()
+		if i % 2 == 0:
+			draw_rect(Rect2(point, Vector2.ONE), P[11])
+
+
+func _label(value: String, x: int, y: int, color: Color) -> void:
+	var width := roundi(letters.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x)
+	var at := Vector2(clampi(x - width / 2, 2, 318 - width), y)
+	draw_string(letters, at + Vector2.DOWN, value, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, P[0])
+	draw_string(letters, at, value, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, color)
 
 
 func _header() -> void:
-	_room_label()
-	var clocks := "%.1f" % ((Recording.LENGTH - run.time) / 60.0)
-	_chronometer()
-	_word(clocks + "s", Vector2(511, 42), 39, MINT)
+	draw_rect(Rect2(0, 0, 320, 15), P[0])
+	draw_rect(Rect2(0, 14, 320, 1), P[3])
+	_label(run.room.title.to_upper(), 50, 11, P[12])
+	var seconds := (Recording.LENGTH - run.time) / 60.0
+	_label("%.1fs" % seconds, 160, 11, P[11] if seconds > 2.0 else P[13])
+	for x in [125, 195]:
+		draw_rect(Rect2(x - 9, 7, 18, 1), P[8])
+		draw_rect(Rect2(x - 1, 6, 3, 3), P[10])
+	_label("ECHOES", 264, 11, P[15])
+	for i in ClockRun.MAX_COPIES:
+		var tint: Color = P[15] if run.history.size() > i else P[3]
+		draw_rect(Rect2(287 + i * 11, 4, 7, 7), tint)
+		draw_rect(Rect2(288 + i * 11, 5, 5, 5), P[14] if run.history.size() > i else P[0])
+
+
+func _word(value: String, at: Vector2, _size: int, color: Color, _outline := 5) -> void:
+	var point := Vector2i((at / GRID).round())
+	var shade: Color = P[15] if color == MINT else (P[11] if color == GOLD else P[12])
+	var copy := value
+	while copy.contains("   "):
+		copy = copy.replace("   ", "  ")
+	if letters.get_string_size(copy, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x > 312:
+		var split := copy.rfind(" ", copy.length() / 2)
+		if split > 0:
+			draw_rect(Rect2(0, 157, 320, 23), P[0])
+			_label(copy.left(split), 160, 167, shade)
+			_label(copy.substr(split + 1), 160, 177, shade)
+			return
+	if point.y < 160:
+		# Keep the switch prompt clear of the winding key and the window lights.
+		var width := ceili(letters.get_string_size(copy, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x)
+		draw_rect(Rect2(point.x - width / 2 - 3, point.y - 14, width + 6, 12), P[0])
+		_label(copy, point.x, point.y - 5, shade)
+	else:
+		_label(copy, point.x, 177, shade)
+
+
+func _draw() -> void:
+	if not run:
+		return
+	_backdrop()
+	_machines()
+	var tick := run.frame_index()
+	for ghost in run.history:
+		var frame := ghost.sample(tick)
+		_actor(ghost.feet[frame], ghost.pose(tick), ghost, true, ghost.switches[frame] != 0)
+	if not reduced:
+		_draw_trail()
+	_actor(run.pos, run.live_pose, run.recording, false, run.contacts != 0)
+	draw_rect(Rect2(0, 166, 320, 14), P[0])
+	if stopped:
+		_header()
+		draw_rect(Rect2(38, 48, 244, 82), P[3])
+		draw_rect(Rect2(39, 49, 242, 80), P[0])
+		_label("TIME STANDS STILL", 160, 63, P[11])
+		_label("ESC Resume   R Restart   F11 Fullscreen", 160, 80, P[12])
+		var audio := "OFF" if settings.mute else "ON"
+		var motion := "REDUCED" if reduced else "FULL"
+		_label("M Sound %s   V Motion %s" % [audio, motion], 160, 93, P[15])
+		_label("T Tick " + ("QUIET" if settings.quiet else "NORMAL") + "   H Hint in play", 160, 106, P[12])
+		_label("Tab Runner   B Backdrop", 160, 119, P[12])
+	else:
+		super._hud()
+	if warp > 0 and not reduced:
+		var border := roundi(warp * 3)
+		draw_rect(Rect2(0, 0, 320, 180), P[14], false, border + 1)
+	if blackout > 0:
+		draw_rect(Rect2(0, 0, roundf(320 * blackout), 180), P[0])

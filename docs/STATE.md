@@ -6,10 +6,10 @@ The playable build starts in the first room and runs through the final bell. Sub
 
 The full kit suite passed all 14 cases. An input-driven run crossed all eight rooms and restarted. Chromium checks covered the opening at 812×375, 1366×768 and 1920×1080, a reload after the first door, and saved preferences. The macOS export passed local signature verification and headless startup.
 
-## Runner study · 15 December
+## Pixel workshop · 15 December
 
-[Compare Chime, Brass and Nell](decisions.md#character-casting--15-december-2026). Open `tests/runner_study/compare.tscn` in Godot 4.7.2 and press F6. Tab changes the live character and all recordings together. The study keeps progress in memory.
+Open [the third room](../tests/runner_study/compare.tscn) in Godot 4.7.2 and press F6. Tab changes the apprentice and tower cat, including the recorded echoes. B switches between Dusk and Sunset. The study keeps progress in memory. [Play the jump](decisions.md#play-the-same-jump) or [repeat the art conversion](pixel-sources.md).
 
-All three characters use the same 800×450 room. The input check covers changing the cast mid-jump, preserving an echo through a rewind and landing on the first frame of platform contact. The campaign uses the first playtest art until Kiril chooses a lead.
+The new 320×180 study passed a clean import and startup. Mid-jump swaps preserved the recording, action and playhead. The five textures rebuilt byte for byte. All 380 captured motion frames used the same 16-colour palette. The campaign still uses its first playtest art pending a visual pick.
 
 Private playtest. AI-assisted implementation and art are excluded by [GWJ #100](https://itch.io/jam/godot-wild-jam-100).
