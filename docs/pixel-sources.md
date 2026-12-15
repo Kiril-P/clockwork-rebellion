@@ -1,10 +1,10 @@
 # Clockwork Rebellion · pixel workshop
 
-Open [the study](../tests/runner_study/compare.tscn) in Godot 4.7.2 and press F6. Tab changes the runner and both echoes in place. B changes the room. Run the same jump across the dial in both settings. [The motion study](decisions.md#play-the-same-jump) shows the Watchmaker at twice native size.
+Open [the study](../tests/runner_study/compare.tscn) in Godot 4.7.2 and press F6. Tab changes the runner and both echoes in place. B changes the room. Run the same jump across the dial in both settings. [The motion study](decisions.md#play-the-same-jump) shows Bell collar at twice native size.
 
-## Rebuild the seven textures
+## Rebuild the eight textures and game icon
 
-The game uses the finished textures in [art](../tests/runner_study/art). To remake them, put the original `FreeCatCharacterAnimations.zip` from [OboroPixel](https://oboropixel.itch.io/character-animations) in a directory outside the project. Keep the ZIP intact. The example uses the Downloads folder. Run these commands at the project root.
+The campaign loads [Bell collar, the figure behind the glass, Dusk and the mechanisms](../assets/art). The [other four textures](../tests/runner_study/art) are for comparison. To remake them, put the original `FreeCatCharacterAnimations.zip` from [OboroPixel](https://oboropixel.itch.io/character-animations) in a directory outside the project. Keep the ZIP intact. The example uses the Downloads folder. Run these commands at the project root.
 
 ```sh
 godot --headless --script tests/runner_study/press.gd -- "$HOME/Downloads"
@@ -12,7 +12,7 @@ godot --headless --import
 godot res://tests/runner_study/compare.tscn
 ```
 
-[press.gd](../tests/runner_study/press.gd) reads the three original paintings, converts the room and six props, then packs four versions of the cat with matching echoes. The source folder has a `.gdignore` so Godot imports only the finished textures. The [layout](../tests/runner_study/layout.gd) defines the 320×180 grid, all 16 inks, the prop rectangles and the shared foot position. Daniel Linssen’s [m5x7](https://managore.itch.io/m5x7) supplies the lettering. The font has no smoothing at the displayed size.
+[press.gd](../tests/runner_study/press.gd) reads the three original paintings, converts the rooms and six props, then packs four versions of the cat with matching echoes. Bell collar also supplies the silhouette inside the clock. The game icon combines the first idle drawing with the brass dial from Dusk. The source folder has a `.gdignore` so Godot imports only the finished textures. The [layout](../game/clock_layout.gd) defines the 320×180 grid, all 16 inks, the prop rectangles and the shared foot position. Daniel Linssen’s [m5x7](https://managore.itch.io/m5x7) supplies the lettering. The font has no smoothing at the displayed size.
 
 ## Change a drawing
 
@@ -26,6 +26,8 @@ godot res://tests/runner_study/compare.tscn
 | 22–25 | Fall |
 | 26–27 | Contact and recovery for the two larger cats |
 | 28 | Blink once in four tail sweeps |
+
+Bell collar lands using cells 19, 18 and 0. The signed pose in the saved recording selects the drawing and facing direction.
 
 Edit a cell using the shared palette and binary alpha. Rebuild to refresh both the live version and its echo from the same pixels. Keep the master and the adapted sheets with the game. [OboroPixel](https://oboropixel.itch.io/character-animations) permits modification and game use and prohibits redistribution as a standalone pack.
 

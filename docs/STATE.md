@@ -1,15 +1,17 @@
 # Clockwork Rebellion · 0.2.0
 
-Kiril chose idea 5, the eerie winder reveal, and a larger runner. He rejected the hood and scarf designs. See [visual decisions](decisions.md) and [the eight-room route](design.md).
+Play as [Bell collar in Dusk](STYLE_LOCK.md) in all eight rooms. Open `project.godot` in Godot 4.7.2 and press F5. The clock starts on your first move. At the left switch press E, then jump right on the next lap. [Controls and checks](../README.md) · [Playthrough with spoilers](design.md).
 
-The playable build starts in the first room and runs through the final bell. Subsequent visits continue at a saved doorway. Open the project in Godot 4.7.2 or run an exported Mac or Web build. [Controls and checks](../README.md).
+## Campaign · 15 December 2026
 
-The full kit suite passed all 14 cases. An input-driven run crossed all eight rooms and restarted. Chromium checks covered the opening at 812×375, 1366×768 and 1920×1080, a reload after the first door, and saved preferences. The macOS export passed local signature verification and headless startup.
+The 20 px cat, cyan helpers and figure inside the glass share an animation grid. The game saves the first successful helper’s movements, including facing, landings and blinks. Older version 1 saves keep their original routes.
 
-## Pixel workshop · 15 December
+All 14 kit tests passed after a fresh macOS import. Keyboard runs on macOS and Linux cleared all eight rooms, reloaded a saved echo and preferences and restarted after the ending. Seven reference poses matched the chosen study exactly. The 49 campaign frames and 88 jump frames used only the 16 tower colours.
 
-Open [the third room](../tests/runner_study/compare.tscn) in Godot 4.7.2 and press F6. Kiril picked the tower cat in Dusk as the direction to explore. Tab compares the original with Bell collar, Watchmaker and Red scarf, including both recorded echoes. B switches between Dusk and Sunset. The study keeps progress in memory. [Play the jump](decisions.md#play-the-same-jump) or [repeat the art conversion](pixel-sources.md).
+Use the source project for this playtest. Previous standalone Mac and Web exports predate the change. The next playtest needs a new player to try the lift, the first solid echo and the moving clock hand without coaching.
 
-The new 320×180 study passed a clean import and startup. Mid-jump swaps preserved the recording, action and playhead. The seven textures rebuilt byte for byte. All 380 captured motion frames used the same 16-colour palette. All four cats completed the two-switch room and reset at the entrance. The eight-room campaign uses its first playtest art pending a final cat selection.
+## Art workshop
+
+Open [A pair of hands](../tests/runner_study/compare.tscn) in Godot and press F6. Tab changes the cat and both recordings. B switches the light. The workshop shares the campaign renderer and keeps its progress in memory. [See the jump](decisions.md#play-the-same-jump) · [Rebuild the art](pixel-sources.md).
 
 Private playtest. AI-assisted implementation and art are excluded by [GWJ #100](https://itch.io/jam/godot-wild-jam-100).

@@ -1,17 +1,17 @@
 # Clockwork Rebellion · The playable route
 
-Every ten seconds you can leave someone behind. The player runs, jumps and records right in the room. One revolution lasts 600 physics frames, with twelve audible beats at 72 BPM. Walking or jumping starts the hand. Waiting at the beginning costs nothing.
+Every ten seconds you can leave a cat behind. The player runs, jumps and records right in the room. One revolution lasts 600 physics frames, with twelve audible beats at 72 BPM. Walking or jumping starts the hand. Waiting at the beginning costs nothing.
 
 **Spoilers for all eight rooms.**
 
 | Room | Discovery |
 | --- | --- |
-| The first echo | Stand on the left switch and press E. While the recording runs left, the gold runner can jump right. |
+| The first echo | Stand on the left switch and press E. While the recording runs left, Bell collar can jump right. |
 | The counterweight | A replay can release something. Lower the lift, step off and keep that route. Start the echo and board the lift as it comes down. |
 | A pair of hands | Use the middle step to reach the upper switch. Leave one echo on each switch. |
-| On your shoulders | A cyan line marks a solid echo. Leave one near the right edge, land on its hood and jump again. |
-| The human ladder | Record the second echo standing on the first. Climb the resulting stack and jump left. |
-| The long hand | Leave the switch powered. Stand under VI, jump as the hand descends, ride it up the left side and jump to the door. |
+| On your shoulders | A cyan line marks a solid echo. Leave one near the right edge, land on the line above its ears and jump again. |
+| The echo ladder | Record the second echo standing on the first. Climb the resulting stack and jump left. |
+| The long hand | Leave the switch powered. Stand below the dial, jump as the hand descends, ride it up the left side and jump to the door. |
 | The last chime | The lower helper holds a switch and becomes a step to reach the other. The powered hand runs in reverse. |
 | The winder | The first helper has been winding the clock. Hold the opposite switch to pull its original route backwards. When it reaches the arch, the mechanism stops. Follow it. |
 
