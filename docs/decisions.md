@@ -12,6 +12,12 @@
 
 Kiril asked for three puzzles worth playing after the [audit](fun-audit.md). In the short route, a recording should matter before it comes to rest. Let the player keep a missed leap. Give the final clock hand a place to wait so the player can board it before both switches come on. Offer clues one at a time with H and keep the last clue out of the automatic prompts. [Route and playtest questions](design.md).
 
+## Automatic bells · 15 December 2026
+
+Kiril chose “A → B · Gold count, blue handoff.” The level decides when the roles change. Gold lights on the dial mark the count. Blue ripples on the two hanging bells mark the handoff. Keep the same cues with sound muted and show the count without motion when V is on. The pendulum keeps its beat through a rewind.
+
+The lift kicks the cat off the switch on the second strike. A timed disappearance also let a stationary recording work. The kick both releases the lift and shows the airborne pose that players can make for themselves in Echo Ladder. [Timing and solutions](design.md).
+
 ## Chosen look · 15 December 2026
 
 **Bell collar in Dusk.** Kiril chose the 20 px tower cat with warm highlights for all eight rooms. The ears, paws, red collar, cyan echoes and the identity of the figure behind the glass belong to the same cat. [Style lock and three approved Godot frames](STYLE_LOCK.md).
@@ -37,7 +43,7 @@ The study kept the cream muzzle, amber brows, upright stance, four-paw sprint an
 
 Open [A pair of hands](../tests/runner_study/compare.tscn) in Godot 4.7.2 and press F6. Tab changes the live cat and its recordings together, even in midair. B changes the backdrop. The study keeps progress in memory.
 
-Move left with A and press E on the floor switch. On the next lap, jump up to the middle step with Space, go left to the balcony and press E again. On the third lap run right with D and jump while the echoes hold the door open. R retries the current lap. Backspace removes the last recording.
+Move left with A and stay on the floor switch for two bells. On the next lap, jump up to the middle step with Space, go left to the balcony and wait on the second switch. On the third lap run right with D and jump while the echoes hold the door open. R retries the current lap. Backspace removes the last recording.
 
 ![Bell collar in Dusk with two recorded routes](runner-study.gif)
 
