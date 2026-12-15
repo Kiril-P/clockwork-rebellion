@@ -19,6 +19,8 @@ func _ready() -> void:
 		"clock_ride": clock_ride,
 		"solo_sprint": solo_sprint,
 		"returning_hand": returning_hand,
+		"midair_rescue": midair_rescue,
+		"old_checkpoints": old_checkpoints,
 		"rescue": rescue,
 		"recovery": recovery,
 		"tap_jump": tap_jump,
@@ -139,7 +141,7 @@ func short_stop() -> void:
 
 
 func late_hand() -> void:
-	sim = ClockRun.new(Chamber.tower()[5])
+	sim = ClockRun.new(Chamber.tower()[6])
 	travel(833)
 	wait_frames(60)
 	travel(480)
@@ -222,7 +224,7 @@ func parked_ladder() -> void:
 
 
 func clock_ride() -> void:
-	sim = ClockRun.new(Chamber.tower()[5])
+	sim = ClockRun.new(Chamber.tower()[6])
 	travel(833)
 	wait_frames(60)
 	travel(495)
@@ -259,6 +261,46 @@ func returning_hand() -> void:
 	check(sim.finished, "Reach the east door")
 
 
+func midair_rescue() -> void:
+	sim = ClockRun.new(Chamber.tower()[5])
+	for i in 96:
+		sim.advance(1, i == 64, i >= 64)
+		if not sim.active:
+			break
+	check(sim.history.size() == 1 and sim.pos == sim.room.start, "The bell must bring the cat upstairs")
+	for i in 80:
+		sim.advance(1, false, false)
+		if not sim.active:
+			break
+	check(not sim.active and sim.history.size() == 1, "Walking off must retry with the lower echo intact")
+	for i in 80:
+		sim.advance(1, i == 24, i >= 24)
+	check(sim.floor_index == sim.room.stone.size(), "The rising echo must catch the falling cat")
+	var height := sim.pos.y
+	for i in 32:
+		sim.advance(1, false, false)
+	check(sim.pos.y < height, "The catch must lift the rider")
+	travel(854, true)
+	check(sim.finished, "The rider must reach the far door")
+	sim.undo()
+	check(sim.pos.y == sim.room.bell_zone.position.y, "Undo returns to the recording lane")
+
+
+func old_checkpoints() -> void:
+	var tower := Chamber.tower()
+	sim = ClockRun.new(tower[0])
+	var path := "user://old-tower-%d.sav" % OS.get_process_id()
+	var titles := ["The echo ladder", "The long hand", "The last chime", "The winder"]
+	for i in titles.size():
+		var file := FileAccess.open(path, FileAccess.WRITE)
+		file.store_var({"version": 1, "room": i + 4, "quiet": true})
+		file.close()
+		var restored := Keepsake.new()
+		restored.load_from(path, tower)
+		check(tower[restored.next_room].title == titles[i] and restored.quiet, "Resume " + titles[i])
+	DirAccess.remove_absolute(path)
+
+
 func rescue() -> void:
 	var tower := Chamber.tower()
 	sim = ClockRun.new(tower[0])
@@ -272,18 +314,18 @@ func rescue() -> void:
 	travel(857, true)
 	var before := Keepsake.new()
 	before.first = sim.first_helper()
-	before.next_room = 7
+	before.next_room = tower.size() - 1
 	var path := "user://test-winder-%d.sav" % OS.get_process_id()
 	before.write_to(path)
 	var after := Keepsake.new()
 	after.load_from(path, tower)
 	DirAccess.remove_absolute(path)
-	check(after.next_room == 7 and after.first != null, "Reload the last room")
+	check(tower[after.next_room].rescue and after.first != null, "Reload the last room")
 	check(
 		after.first.feet == before.first.feet and after.first.frames == before.first.frames,
 		"Keep footsteps and poses"
 	)
-	sim = ClockRun.new(tower[7], after.first)
+	sim = ClockRun.new(tower[after.next_room], after.first)
 	travel(716)
 	wait_frames(360)
 	check(sim.freed and sim.door_open, "Hold the door for the first recording")
@@ -296,7 +338,7 @@ func recovery() -> void:
 	var tower := Chamber.tower()
 	var broken := {"feet": PackedVector2Array([Vector2(7, 8)]), "poses": PackedInt32Array([0])}
 	var saved := Keepsake._recover(broken, tower[0])
-	sim = ClockRun.new(tower[7], saved)
+	sim = ClockRun.new(tower[-1], saved)
 	travel(716)
 	wait_frames(680)
 	check(sim.freed and sim.door_open, "Fallback route must work beyond one revolution")

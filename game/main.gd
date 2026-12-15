@@ -1,9 +1,11 @@
 extends Node2D
 
-@export var three_bells := false
+enum Route { STORY, THREE_BELLS, RESCUE }
+
+@export var route := Route.STORY
 
 var sound := TowerAudio.new()
-@onready var tower := Chamber.tower(three_bells)
+@onready var tower := Chamber.tower(route == Route.THREE_BELLS)
 var view: TowerView
 var room_index := 0
 var run: ClockRun
@@ -18,11 +20,15 @@ var carried_axis := 0
 
 func _ready() -> void:
 	add_to_group("kit_sim")
-	Kit.sim_version = 5
+	Kit.sim_version = 6
 	view = TowerView.new()
 	add_child(sound)
 	add_child(view)
-	file = Kit.user_root.path_join("three-bells.sav" if three_bells else "tower-v1.sav")
+	if route == Route.RESCUE:
+		tower = [Chamber.rescue_ride()]
+		file = Kit.user_root.path_join("rescue.sav")
+	else:
+		file = Kit.user_root.path_join("three-bells.sav" if route == Route.THREE_BELLS else "tower-v1.sav")
 	save.load_from(file, tower)
 	view.settings = save
 	sound.settings = save
@@ -131,7 +137,7 @@ func _physics_process(dt: float) -> void:
 	if ending:
 		view.coda_time += dt
 		if view.coda_time >= 2.1 and view.coda_time - dt < 2.1:
-			sound.play("high" if three_bells else "tick")
+			sound.play("tick" if route == Route.STORY else "high")
 			sound.music.stop()
 		view.queue_redraw()
 		return

@@ -42,6 +42,7 @@ var contacts := 0
 var powered := 0
 var door_open := false
 var coyote := 0
+var last_ground := Vector2.ZERO
 var jump_buffer := 0
 var stride := 0.0
 var landing := 0
@@ -69,6 +70,11 @@ func reset_lap() -> void:
 	tension = 0
 	freed = false
 	pos = room.start
+	# Record on the lower runway. Its echo will catch the next cat
+	# jumping from the balcony above the same starting point.
+	floor_index = room.jump_floor if room.catch_jump and history.is_empty() else 0
+	if floor_index > 0:
+		pos.y = room.stone[floor_index].y
 	velocity = Vector2.ZERO
 	facing = -1
 	live_pose = -1
@@ -86,8 +92,8 @@ func reset_lap() -> void:
 	powered = 0
 	door_open = room.door_mask == 0
 	coyote = 0
+	last_ground = pos
 	jump_buffer = 0
-	floor_index = 0
 	surfaces = _surfaces(0)
 	recording = Recording.new()
 
@@ -112,8 +118,11 @@ func bell_count() -> int:
 
 func _bell_trigger(jumped: bool) -> bool:
 	if room.catch_jump:
-		# Judge the takeoff, including the same grace period as the jump.
-		return strikes > 0 or (jumped and pos.x <= room.bell_zone.end.x + FOOT)
+		# Only a takeoff from the strip counts, including a late jump
+		# just after stepping over its edge.
+		if strikes > 0:
+			return true
+		return jumped and room.bell_zone.grow_individual(FOOT, 0, FOOT, 0).has_point(last_ground)
 	if room.bell_zone.has_area():
 		return floor_index == 0 and room.bell_zone.has_point(pos)
 	if room.lift.z > 0 and strikes == 2:
@@ -182,12 +191,20 @@ func echo_top(echo: Recording, tick: int) -> Vector2:
 	return echo.feet[i] - Vector2(0, height)
 
 
+func can_ride(echo: Recording, tick: int) -> bool:
+	if not room.lower_runway:
+		return true
+	return echo.feet[echo.sample(tick)].y < room.bell_zone.position.y
+
+
 func _surfaces(tick: int) -> Array[Vector3]:
 	var platforms := room.stone.duplicate()
 	if room.lift.z > 0.0:
 		platforms.append(Vector3(room.lift.x, lift_y, room.lift.z))
 	if room.solid_echoes:
 		for echo in history:
+			if not can_ride(echo, tick):
+				continue
 			var top := echo_top(echo, tick)
 			platforms.append(Vector3(top.x - ECHO_WIDTH / 2, top.y, ECHO_WIDTH))
 	if room.clock_ride and (room.hand_waits or door_open):
@@ -225,6 +242,8 @@ func _carry() -> float:
 
 
 func _move(axis: float, jump: bool, held: bool, carried_x: float) -> bool:
+	if floor_index >= 0:
+		last_ground = pos
 	coyote = 7 if floor_index >= 0 else maxi(0, coyote - 1)
 	jump_buffer = 8 if jump else maxi(0, jump_buffer - 1)
 	var jumped := jump_buffer > 0 and coyote > 0
@@ -269,6 +288,8 @@ func _move(axis: float, jump: bool, held: bool, carried_x: float) -> bool:
 		if floor_index >= 0:
 			if was_airborne and room.catch_jump and floor_index == room.stone.size():
 				ride_axis = axis
+				if room.lower_runway:
+					cue.emit("high")
 			if was_airborne and velocity.y > 170.0:
 				var support := floor_index - room.stone.size()
 				var on_echo := room.solid_echoes and support >= 0 and support < history.size()
@@ -351,7 +372,9 @@ func advance(axis: float, jump: bool, held: bool) -> void:
 
 	var carried_x := _carry()
 	var jumped := _move(axis, jump, held, carried_x)
-	if pos.y > 595.0:
+	# A missed catch returns the rider to the upper ledge with the echo intact.
+	var missed := room.lower_runway and not history.is_empty() and floor_index == room.jump_floor
+	if missed or pos.y > 595.0:
 		cue.emit("fall")
 		retry()
 		return

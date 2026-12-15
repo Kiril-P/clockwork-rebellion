@@ -352,6 +352,15 @@ func _machines() -> void:
 		var zone := run.room.bell_zone
 		var left := (zone.position / GRID).round()
 		var width := roundf(zone.size.x / GRID)
+		if run.room.lower_runway:
+			draw_rect(Rect2(left, Vector2(width, 5)), P[0])
+			draw_rect(Rect2(left, Vector2(width, 4)), P[10])
+			for x in range(3, int(width) - 1, 5):
+				draw_rect(Rect2(left + Vector2(x, 2), Vector2(2, 2)), P[8])
+				if not reduced:
+					var height := int(age * 18 + x) % 12
+					if height < 7:
+						draw_rect(Rect2(left + Vector2(x, -height - 2), Vector2.ONE), GOLD)
 		draw_rect(Rect2(left, Vector2(width, 1)), GOLD)
 		for edge in [left, left + Vector2(width, 0)]:
 			draw_rect(Rect2(edge - Vector2(1, 3), Vector2(3, 4)), P[8])
@@ -457,7 +466,9 @@ func _hud() -> void:
 		elif not run.room.catch_jump:
 			_prompt("Stay until the last bell.", GOLD)
 	elif run.history.is_empty():
-		if run.room.catch_jump:
+		if run.room.lower_runway:
+			_prompt("Run right. Jump from gold.    H  Hint", GOLD)
+		elif run.room.catch_jump:
 			_prompt("Jump from the gold marks.    H  Hint", GOLD)
 		elif run.room.bell_zone.has_area():
 			_prompt("Stand between the gold marks.    H  Hint", GOLD)
@@ -467,6 +478,10 @@ func _hud() -> void:
 				_callout("Stand here", run.room.plates[0], 14)
 		else:
 			_prompt("H  Hint    ESC  Pause", WHITE)
+	elif run.room.lower_runway and run.floor_index == run.room.stone.size():
+		_prompt("SPACE  Leap", GOLD)
+	elif run.room.lower_runway and not run.active:
+		_prompt("Jump from the edge.    Backspace  Undo    H  Hint", MINT)
 	elif not run.active:
 		_prompt("Move to wake your echo.    H  Hint", MINT)
 	elif (
@@ -483,7 +498,11 @@ func _end_card() -> void:
 	if coda_time > 0.7:
 		_label("CLOCKWORK REBELLION", 160, 81, GOLD)
 	if coda_time > 2.1:
-		var line := "You both left. The clock kept ticking." if run.room.rescue else "Behind the glass, a fourth bell."
+		var line := "Behind the glass, a fourth bell."
+		if run.room.rescue:
+			line = "You both left. The clock kept ticking."
+		elif run.room.lower_runway:
+			line = "You caught yourself."
 		_label(line, 160, 101, MINT)
 		_label("SPACE   Play again", 160, 158, WHITE)
 
@@ -507,7 +526,7 @@ func _echoes() -> void:
 		var sample_tick := tick if run.active else echo.feet.size() + int(age * 60)
 		var i := echo.sample(sample_tick)
 		_actor(echo.feet[i], echo.pose(sample_tick), true, echo.switches[i] != 0)
-		if run.room.solid_echoes:
+		if run.room.solid_echoes and run.can_ride(echo, sample_tick):
 			_cap(run.echo_top(echo, sample_tick) / GRID, ClockRun.ECHO_WIDTH)
 
 
@@ -535,7 +554,10 @@ func _draw() -> void:
 		for j in range(i + 2, mini(i + 13, rewind_end), 2):
 			var spark := ((memory.feet[j] - Vector2(0, 18)) / GRID).round()
 			draw_rect(Rect2(spark, Vector2.ONE), GOLD)
-		_actor(memory.feet[i], memory.frames[i], false, memory.switches[i] != 0)
+		var back := memory.feet[i]
+		if run.room.lower_runway:
+			back = back.lerp(run.pos, 1.0 - smoothstep(0.0, 0.4, resonance))
+		_actor(back, memory.frames[i], false, memory.switches[i] != 0)
 	else:
 		_actor(run.pos, pose, false, run.contacts != 0)
 	draw_set_transform(Vector2.ZERO)

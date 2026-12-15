@@ -14,7 +14,13 @@ var hints: Array[String] = []
 # Number of strikes for each recording. Empty means the tower is silent.
 var bells: Array[int] = [2]
 var bell_zone := Rect2()
-var catch_jump := false
+var jump_floor := -1
+var catch_jump: bool:
+	get:
+		return jump_floor >= 0
+var lower_runway: bool:
+	get:
+		return jump_floor > 0
 var solid_echoes := false
 var clock_ride := false
 var hand_waits := false
@@ -31,6 +37,23 @@ func _init(
 	plates = switches
 	door_mask = (1 << plates.size()) - 1
 	hints.append(clue)
+
+
+static func rescue_ride() -> Chamber:
+	var gap := Chamber.new(
+		"Rescue",
+		Vector2(125, 231),
+		Vector2(854, 228),
+		[Vector3(-9, 231, 262), Vector3(-9, 465, 566), Vector3(639, 228, 334)],
+		[],
+		"Who could catch you halfway across?"
+	)
+	gap.solid_echoes = true
+	gap.bell_zone = Rect2(392, 465, 100, 1)
+	gap.jump_floor = 1
+	gap.hints.append("Run along the lower ledge. Jump right from the gold strip.")
+	gap.hints.append("Leap from the edge, then off your echo.")
+	return gap
 
 
 static func tower(three_bells := false) -> Array[Chamber]:
@@ -85,7 +108,7 @@ static func tower(three_bells := false) -> Array[Chamber]:
 	)
 	spire.solid_echoes = true
 	spire.bell_zone = Rect2(294, 469, 159, 1)
-	spire.catch_jump = true
+	spire.jump_floor = 0
 	spire.hints.append("Jump from the gold marks. The second bell catches you in the air.")
 	spire.hints.append("Jump onto the blue line before your echo jumps. Ride it up and leap left.")
 	var minute := Chamber.new(
@@ -123,4 +146,4 @@ static func tower(three_bells := false) -> Array[Chamber]:
 	return_room.bells = []
 	if three_bells:
 		return [weight, spire, chime]
-	return [entrance, weight, duet, shoulder, spire, minute, chime, return_room]
+	return [entrance, weight, duet, shoulder, spire, rescue_ride(), minute, chime, return_room]

@@ -1,7 +1,8 @@
 class_name Keepsake
 extends RefCounted
 
-const VERSION := 1
+const VERSION := 2
+const RESCUE_INDEX := 5
 var next_room := 0
 var first: Recording
 var mute := false
@@ -39,10 +40,15 @@ func load_from(path: String, rooms: Array[Chamber]) -> void:
 	if not file or file.get_length() > 32000 or file.get_length() < 12:
 		return
 	var data = file.get_var(false)
-	if not data is Dictionary or data.get("version") != VERSION:
+	if not data is Dictionary or data.get("version") not in [1, VERSION]:
 		return
-	if data.get("room") is int and data.room >= 0 and data.room < rooms.size():
-		next_room = data.room
+	if data.get("room") is int:
+		var index: int = data.room
+		# Version 1 placed The Long Hand directly after Echo Ladder.
+		if data.version == 1 and index >= RESCUE_INDEX and index < rooms.size():
+			index += 1
+		if index >= 0 and index < rooms.size():
+			next_room = index
 	mute = data.get("mute") == true
 	reduced = data.get("reduced") == true
 	quiet = data.get("quiet") == true
