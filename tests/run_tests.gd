@@ -208,10 +208,12 @@ func returning_hand() -> void:
 func rescue() -> void:
 	var tower := Chamber.tower()
 	sim = ClockRun.new(tower[0])
-	travel(152)
-	wait_frames(8)
+	travel(152, true)
+	# Include a landing and a blink. Losing either pose must not replace the first route.
+	wait_frames(180 - sim.time)
 	sim.rewind(true)
 	travel(487)
+	wait_frames(180 - sim.time)
 	travel(857, true)
 	var before := Keepsake.new()
 	before.first = sim.first_helper()
@@ -228,7 +230,7 @@ func rescue() -> void:
 	)
 	sim = ClockRun.new(tower[7], after.first)
 	travel(716)
-	wait_frames(140)
+	wait_frames(240)
 	check(sim.freed and sim.door_open, "Hold the door for the first recording")
 	travel(424, true)
 	travel(365)

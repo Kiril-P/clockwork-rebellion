@@ -5,8 +5,13 @@ const SPEED := 295.0
 const GRAVITY := 1740.0
 const JUMP := 670.0
 const TAP_JUMP := 595.0
+const HAND_AXLE := Vector2(480, 178)
+const HAND_RADIUS := 164.0
 const HAND_WIDTH := 126.0
 const ECHO_HEIGHT := 82.0
+const ECHO_WIDTH := 46.0
+const STEP := 56
+const JUMP_POSES := [19, 20, 21, 21, 22, 22, 23, 24, 25, 26, 25, 26]
 const PLATE_HEIGHT := 7.0
 const DT := 1.0 / 60.0
 const FOOT := 9.0
@@ -35,6 +40,7 @@ var door_open := false
 var coyote := 0
 var jump_buffer := 0
 var stride := 0.0
+var landing := 0
 var live_pose := 1
 var winder: Recording
 var memory_frame := 0
@@ -66,6 +72,7 @@ func reset_lap() -> void:
 	lift_stop = 0
 	reached_bottom = false
 	stride = 0.0
+	landing = 0
 	contacts = 0
 	powered = 0
 	door_open = room.door_mask == 0
@@ -129,7 +136,7 @@ func switches_underfoot() -> int:
 func hand_at(tick: int) -> Vector2:
 	# The final climb is on the other side of the glass.
 	var direction := -1.0 if room.exit.x > 480.0 else 1.0
-	return Vector2(480, 178) + Vector2.UP.rotated(direction * TAU * tick / Recording.LENGTH) * 164.0
+	return HAND_AXLE + Vector2.UP.rotated(direction * TAU * tick / Recording.LENGTH) * HAND_RADIUS
 
 
 func echo_top(echo: Recording, tick: int) -> Vector2:
@@ -145,7 +152,7 @@ func _surfaces(tick: int) -> Array[Vector3]:
 	if room.solid_echoes:
 		for echo in history:
 			var top := echo_top(echo, tick)
-			platforms.append(Vector3(top.x - 23, top.y, 46))
+			platforms.append(Vector3(top.x - ECHO_WIDTH / 2, top.y, ECHO_WIDTH))
 	if room.clock_ride and door_open:
 		var hand := hand_at(tick)
 		platforms.append(Vector3(hand.x - HAND_WIDTH / 2, hand.y, HAND_WIDTH))
@@ -215,14 +222,20 @@ func _move(axis: float, jump: bool, held: bool) -> void:
 
 func _animate_step(distance: float) -> void:
 	if floor_index == -1:
-		live_pose = 21 if velocity.y < 0 else 25
+		var progress := clampf(inverse_lerp(-JUMP, JUMP, velocity.y), 0.0, 0.99)
+		live_pose = JUMP_POSES[int(progress * JUMP_POSES.size())]
+		landing = 6
+	elif landing > 0:
+		live_pose = Recording.LAND + (6 - landing) / 2
+		landing -= 1
 	elif absf(velocity.x) > 1:
+		var old_step := int(stride / STEP)
 		stride += distance
-		live_pose = 9 + int(stride / 17) % 6
-		if int(stride / 51) != int((stride - distance) / 51):
+		live_pose = 9 + (int(stride) % (2 * STEP)) * 10 / (2 * STEP)
+		if int(stride / STEP) != old_step:
 			cue.emit("step")
 	else:
-		live_pose = 1 + (time / 13) % 4
+		live_pose = Recording.idle_pose(time)
 	live_pose *= facing
 
 

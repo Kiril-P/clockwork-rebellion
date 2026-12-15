@@ -1,9 +1,10 @@
 Clockwork Rebellion
 
-Runner: Hooded Wanderer Lite by riekahq, used under its included license.
-https://riekahq.itch.io/hooded-wanderer-lite
-Lettering: Jersey 10, The Soft Type Project Authors. SIL Open Font License 1.1.
-https://github.com/google/fonts/tree/main/ofl/jersey10
+Bell collar adapts Free Cat Character Animations by OboroPixel.
+The pack permits modification and game use. Please get the original from the artist.
+https://oboropixel.itch.io/character-animations
+Lettering: m5x7 by Daniel Linssen (CC0).
+https://managore.itch.io/m5x7
 Sound: original clock and music box arrangement with foley from Kenney Impact Sounds and RPG Audio (CC0).
 https://kenney.nl/assets/impact-sounds
 https://kenney.nl/assets/rpg-audio

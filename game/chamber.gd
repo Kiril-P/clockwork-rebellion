@@ -62,11 +62,11 @@ static func tower() -> Array[Chamber]:
 		Vector2(862, 280),
 		[Vector3(-10, 450, 620), Vector3(642, 280, 340)],
 		[],
-		"Leave an echo near the edge. Jump onto its shoulders, then jump to the door."
+		"Leave an echo near the edge. Jump onto its blue step, then jump to the door."
 	)
 	shoulder.solid_echoes = true
 	var spire := Chamber.new(
-		"The human ladder",
+		"The echo ladder",
 		Vector2(783, 448),
 		Vector2(103, 205),
 		[Vector3(294, 448, 684), Vector3(-10, 205, 272)],

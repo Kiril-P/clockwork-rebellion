@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://btjhtplb4qwkk"
-path="res://.godot/imported/wanderer.png-b00c0480ca52c8cece65dabc791a145f.ctex"
+uid="uid://bsoxi3oewvsi5"
+path="res://.godot/imported/winder.png-9cd52fcb0aa5ad0227f5e6637ad7bc1d.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/wanderer.png"
-dest_files=["res://.godot/imported/wanderer.png-b00c0480ca52c8cece65dabc791a145f.ctex"]
+source_file="res://assets/art/winder.png"
+dest_files=["res://.godot/imported/winder.png-9cd52fcb0aa5ad0227f5e6637ad7bc1d.ctex"]
 
 [params]
 

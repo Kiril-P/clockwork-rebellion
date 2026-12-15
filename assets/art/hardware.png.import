@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c0a8flmv35knq"
-path="res://.godot/imported/hall.png-8173d4f3216b4da1166fe2377b6e396a.ctex"
+uid="uid://cy0vpquaqqw7j"
+path="res://.godot/imported/hardware.png-91945cc5611a9e6a2cf61bf55432c9aa.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://tests/runner_study/art/hall.png"
-dest_files=["res://.godot/imported/hall.png-8173d4f3216b4da1166fe2377b6e396a.ctex"]
+source_file="res://assets/art/hardware.png"
+dest_files=["res://.godot/imported/hardware.png-91945cc5611a9e6a2cf61bf55432c9aa.ctex"]
 
 [params]
 

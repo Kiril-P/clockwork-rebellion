@@ -1,33 +1,27 @@
 class_name TowerView
 extends Node2D
 
-const SKY := preload("res://assets/art/belfry.png")
-const STONE := preload("res://assets/art/stone.png")
-const PARTS := preload("res://assets/art/works.png")
-const TYPE := preload("res://assets/art/jersey.ttf")
-const GEAR := Rect2(1076, 73, 388, 384)
-const HAND := Rect2(721, 531, 94, 458)
-const SWITCH := Rect2(1136, 766, 267, 124)
-const GATE := Rect2(95, 28, 342, 438)
-const OPEN := Rect2(598, 28, 344, 440)
-const IVY := Rect2(60, 311, 1416, 170)
-const ARCH := Rect2(60, 553, 1416, 228)
-const CAR := Rect2(86, 865, 1364, 125)
-const INK := Color("071229")
-const MINT := Color("76fcff")
-const GOLD := Color("ffdb83")
-const WHITE := Color("fff7db")
-const FULL := Rect2(0, 0, 960, 540)
-# As you climb past the lanterns, the light falls away behind the dial.
-const GLASS := ["d7e2ee", "f7d8b7", "d7e2ee", "b3e4dd", "b4c7f7", "e7cbce", "c0b9ec", "7aa7bb"]
+const Layout := preload("res://game/clock_layout.gd")
+const DUSK := preload("res://assets/art/dusk.png")
+const BELL_COLLAR := preload("res://assets/art/collar.png")
+const PARTS_SHEET := preload("res://assets/art/hardware.png")
+const SHADOW := preload("res://assets/art/winder.png")
+const LETTERS := preload("res://assets/art/m5x7.ttf")
+const GRID := 3
+const P := Layout.PALETTE
+const MINT := P[15]
+const GOLD := P[11]
+const WHITE := P[12]
 
-var clothes := Wardrobe.new()
-var sky := SKY
-var glass_tint := Color.WHITE
-var wheel_colors := ["615677", "9b7990", "815e73", "564466", "674f6b"]
+var scenery := DUSK
+var cat_sheet := BELL_COLLAR
+var land_cells := [19, 18, 0]
+var blink_cell := 28
+var letters := LETTERS.duplicate() as FontFile
+var axle := Layout.AXLE
+var offset := Vector2.ZERO
 var run: ClockRun
 var age := 0.0
-var door_glow := 0.0
 var warp := 0.0
 var entered := 0.0
 var notice := ""
@@ -45,16 +39,13 @@ var trail: Array[Vector2] = []
 var prior_pos := Vector2.ZERO
 var ending := false
 var coda_time := 0.0
-var rescued_at := -1.0
 
 
 func show_room(sim: ClockRun, index: int) -> void:
 	run = sim
 	chapter = index
-	glass_tint = Color(GLASS[chapter])
-	door_glow = float(run.door_open)
+	axle = (ClockRun.HAND_AXLE / GRID).round() if run.room.clock_ride else Layout.AXLE
 	entered = age
-	rescued_at = -1.0
 	notice_for = 0.0
 	hint = false
 	warp = 0.0
@@ -72,7 +63,6 @@ func flash(text: String, seconds := 1.8) -> void:
 func effect(name: String) -> void:
 	if name == "keep" or name == "rewind":
 		warp = 1.0
-		rescued_at = -1.0
 		trail.clear()
 
 
@@ -80,7 +70,6 @@ func animate(dt: float) -> void:
 	age += dt
 	notice_for = maxf(0, notice_for - dt)
 	warp = maxf(0, warp - dt * 3.6)
-	door_glow = move_toward(door_glow, float(run.door_open), dt * 5)
 	visited |= run.powered
 	_advance_trail()
 	queue_redraw()
@@ -97,471 +86,429 @@ func _advance_trail() -> void:
 		trail.pop_front()
 
 
-func _light(at: Vector2, width: float, color: Color) -> void:
-	draw_texture_rect(clothes.halo, Rect2(at - Vector2.ONE * width / 2, Vector2.ONE * width), false, color)
+func _ready() -> void:
+	letters.antialiasing = TextServer.FONT_ANTIALIASING_NONE
+	letters.hinting = TextServer.HINTING_NONE
+	letters.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_DISABLED
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 
 
-func _part(rect: Rect2, clip: Rect2, tint := Color.WHITE) -> void:
-	draw_texture_rect_region(PARTS, rect, clip, tint)
+func _cell(pose: int) -> int:
+	if pose == Recording.BLINK:
+		return blink_cell
+	if pose >= Recording.LAND:
+		return land_cells[pose - Recording.LAND]
+	return pose - 1
 
 
-func _gear(at: Vector2, diameter: float, angle: float, tint: Color) -> void:
-	draw_set_transform(at, angle)
-	_part(Rect2(-diameter / 2, -diameter / 2, diameter, diameter), GEAR, tint)
-	draw_set_transform(Vector2.ZERO)
+func _actor(at: Vector2, pose: int, echo: bool, on_switch: bool) -> void:
+	var foot := (at / GRID).round()
+	if on_switch:
+		foot.y -= roundf(ClockRun.PLATE_HEIGHT / GRID)
+	var frame := _cell(absi(pose))
+	var origin := Vector2i(frame % Layout.COLUMNS, frame / Layout.COLUMNS) * Layout.FRAME
+	if echo:
+		origin.y += cat_sheet.get_height() / 2
+	draw_set_transform(offset + foot, 0, Vector2(signi(pose), 1))
+	draw_texture_rect_region(cat_sheet, Rect2i(-Layout.FEET, Layout.FRAME), Rect2i(origin, Layout.FRAME))
+	draw_set_transform(offset)
 
 
-# A small figure keeps working behind the glass. Its route, including
-# any false starts, comes from the recording that opened the first door.
-func _behind_glass(a: float) -> void:
+func _behind_glass() -> void:
+	# The first helper's actual route is visible inside the clock before the reveal.
 	var memory := run.winder
 	if not memory or run.freed:
 		return
-	var i := memory.sample(run.frame_index())
-	var depth := 0.13 + chapter * 0.035
-	if run.room.rescue:
-		i = run.memory_frame
-		depth = 0.76
-		if run.pulling_back:
-			depth *= float(i) / memory.feet.size()
-	var ink := Color(0.02, 0.07, 0.14, depth)
-	_gear(Vector2(461, 217), 52, a * 1.07, ink)
-	_gear(Vector2(489, 195), 30, -a * 1.86, ink)
-	var foot := Vector2(427, 239) + (memory.feet[i] - memory.feet[-1]) * 0.44
-	if foot.distance_to(Vector2(480, 182)) > 97:
-		return
+	var i := run.memory_frame if run.room.rescue else memory.sample(run.frame_index())
+	var travel := memory.feet[i] - memory.feet[-1]
+	var foot := axle + Vector2(clampf(-15 + travel.x * 0.14, -16, 16), 15 + travel.y * 0.07)
 	var pose := memory.frames[i]
 	if i == memory.feet.size() - 1:
-		pose = 1 + (int(a * 5) % 4)
-	var f := absi(pose) - 1
-	var height := 31 if f < 14 else (29 if f < 24 else 27)
-	draw_set_transform(foot, 0, Vector2(signi(pose), 1))
-	draw_texture_rect_region(
-		clothes.cyan, Rect2(-20, -height * 1.65, 53, 53), Rect2((f % 8) * 32, (f / 8) * 32, 32, 32), ink
-	)
-	draw_set_transform(Vector2.ZERO)
+		pose = signi(pose) * Recording.idle_pose(int(age * 60))
+	var frame := _cell(absi(pose))
+	var tile := Vector2i(frame % Layout.COLUMNS, frame / Layout.COLUMNS)
+	draw_set_transform(offset + foot.round(), 0, Vector2(signi(pose), 1))
+	draw_texture_rect_region(SHADOW, Rect2i(-Layout.FEET, Layout.FRAME), Rect2i(tile * Layout.FRAME, Layout.FRAME))
+	draw_set_transform(offset)
+
+
+func _hardware(part: String, at: Vector2) -> void:
+	var src: Rect2i = Layout.HARDWARE[part]
+	draw_texture_rect_region(PARTS_SHEET, Rect2(at.round(), src.size), src)
+
+
+func _clock_hand(angle: float, length: float, width: float) -> void:
+	var shoulder := length - 5
+	var shape := PackedVector2Array([
+		Vector2(-10, 0), Vector2(-7, -2), Vector2(-4, -1), Vector2(3, -width),
+		Vector2(shoulder - 3, -1), Vector2(shoulder, -width - 1),
+		Vector2(length, 0), Vector2(shoulder, width + 1), Vector2(shoulder - 3, 1),
+		Vector2(3, width), Vector2(-4, 1), Vector2(-7, 2),
+	])
+	draw_set_transform(offset + axle + Vector2.DOWN, angle)
+	draw_colored_polygon(shape, P[0])
+	draw_set_transform(offset + axle, angle)
+	draw_colored_polygon(shape, P[10])
+	draw_line(Vector2.ZERO, Vector2(length - 1, 0), P[11], 1)
+	draw_circle(Vector2(shoulder, 0), 1.1, P[8])
+	draw_set_transform(offset)
 
 
 func _backdrop() -> void:
-	draw_texture_rect(sky, FULL, false, glass_tint)
-	var turn := float(run.frame_index()) / Recording.LENGTH
+	draw_texture(scenery, axle - Layout.AXLE)
+	_behind_glass()
+	var turn := TAU * run.time / Recording.LENGTH
 	if run.pulling_back:
 		var remaining := float(run.memory_frame) / maxi(1, run.winder.feet.size() - 1)
-		turn = float(run.release_frame) / Recording.LENGTH * remaining
-	if run.freed and rescued_at < 0:
-		rescued_at = age
-	var a := age if not reduced else 0.0
-	if run.freed:
-		a = rescued_at
-	_gear(Vector2(111, 517), 218, a * 0.132, Color(wheel_colors[0]))
-	_gear(Vector2(826, 462), 213, -a * 0.132, Color(wheel_colors[1]))
-	_gear(Vector2(656, 492), 155, a * 0.183, Color(wheel_colors[2]))
-	_gear(Vector2(525, 537), 137, -a * 0.23, Color(wheel_colors[3]))
-	_gear(Vector2(944, 192), 126, -a * 0.138, Color(wheel_colors[4]))
-	_behind_glass(a)
-	var pivot := Vector2(480, 178)
-	var minute := TAU * turn
-	if run.room.clock_ride and run.room.exit.x > 480:
-		minute *= -1.0
-	if warp > 0 and not reduced:
-		minute -= pow(1.0 - warp, 2) * TAU
-	draw_set_transform(pivot, -1.15 + chapter * PI / 6.0 + turn * PI / 6.0)
-	_part(Rect2(-9, -85, 18, 94), HAND, Color("9e7a5a"))
-	draw_set_transform(pivot, minute)
+		turn = TAU * run.release_frame / Recording.LENGTH * remaining
+	_clock_hand(turn / 12.0 - 2.66, 22, 2)
 	if run.room.clock_ride:
-		_part(Rect2(-16, -165, 32, 182), HAND)
+		var tip := run.hand_at(run.frame_index()) / GRID - axle
+		_clock_hand(tip.angle(), tip.length(), 1)
 	else:
-		_part(Rect2(-12, -115, 24, 128), HAND)
-	draw_set_transform(Vector2.ZERO)
-	if not reduced:
-		for i in 45:
-			var p := Vector2(
-				fposmod(i * 213.7 + 7.0 * sin(a * 0.46 + i), 966), fposmod(i * 91.7 - a * (2.5 + i % 6), 548)
-			)
-			var tint := Color(0.86, 0.96, 1.0, 0.25 + 0.18 * sin(a * 1.1 + i))
-			draw_circle(p, 0.6 + (i % 4) * 0.27, tint)
-		for p in [Vector2(283, 126), Vector2(678, 126), Vector2(94, 349)]:
-			_light(p, 132, Color(1, 0.59, 0.21, 0.14 + 0.04 * sin(a * 2.7 + p.x)))
-
-
-func _stone_piece(rect: Rect2, clip: Rect2, tint := Color.WHITE) -> void:
-	draw_texture_rect_region(STONE, rect, clip, tint)
+		_clock_hand(turn - PI / 2, 32, 1)
+	draw_circle(axle, 5, P[1])
+	draw_circle(axle, 4, P[10])
+	draw_circle(axle, 3, P[8])
+	draw_circle(axle, 2, P[13])
+	draw_rect(Rect2(axle - Vector2.ONE, Vector2.ONE), P[12])
+	var spin := 0.0 if reduced else turn
+	for hub in [Vector2(1, 123), Vector2(258, 174), Vector2(292, 159)]:
+		draw_set_transform(offset + hub, spin if hub.x > 280 else -spin)
+		_hardware("wheel", Vector2(-19, -19))
+		draw_set_transform(offset)
 
 
 func _stone(ledge: Vector3) -> void:
-	var grounded := ledge.y >= 379
-	var clip := ARCH if grounded else IVY
-	var height := 117.0 if grounded else 56.0
-	# Repeat entire arches. Keep end caps aligned to the collision edge.
-	var unit := (clip.size.x - 75) / (5.0 if grounded else 6.0)
-	var repeats := clampi(roundi(ledge.z / (126 if grounded else 97)), 1, 5 if grounded else 6)
-	var span := roundf(unit * repeats + 75)
-	var dest := Rect2(ledge.x, ledge.y - 1, ledge.z, height)
-	_stone_piece(dest, Rect2(clip.position, Vector2(span, clip.size.y)))
-	if grounded and ledge.y < 426:
-		_stone_piece(
-			Rect2(ledge.x, ledge.y + height - 4, ledge.z, 120),
-			Rect2(clip.position, Vector2(span, clip.size.y)),
-			Color("575279")
-		)
+	var x := roundi(ledge.x / GRID)
+	var y := roundi(ledge.y / GRID)
+	var width := roundi((ledge.x + ledge.z) / GRID) - x
+	var tile: Rect2i = Layout.HARDWARE.stone
+	# Keep both corbels intact. Repeat the central stone without stretching it.
+	var cap := 11
+	var end := width - cap
+	var left := Rect2i(tile.position.x, tile.position.y, cap, tile.size.y)
+	var right := Rect2i(tile.end.x - cap, tile.position.y, cap, tile.size.y)
+	draw_texture_rect_region(PARTS_SHEET, Rect2i(Vector2i(x, y), left.size), left)
+	draw_texture_rect_region(PARTS_SHEET, Rect2i(Vector2i(x + end, y), right.size), right)
+	for along in range(cap, end, 10):
+		var span := mini(10, end - along)
+		var clip := Rect2i(tile.position.x + 17, tile.position.y, span, 11)
+		draw_texture_rect_region(PARTS_SHEET, Rect2i(Vector2i(x + along, y), clip.size), clip)
 
 
-func _wire_height(index: int, _from: Vector2) -> float:
-	return 491.0 - 20 * index
+# A cyan cap, at the actual one-way collision plane, is a place to land.
+func _cap(center: Vector2, width: float, lit := true) -> void:
+	var size := roundi(width / GRID)
+	var left := center.round() - Vector2(size / 2, 0)
+	draw_rect(Rect2(left - Vector2.ONE, Vector2(size + 2, 5)), P[0])
+	draw_rect(Rect2(left, Vector2(size, 3)), P[14] if lit else P[8])
+	draw_rect(Rect2(left, Vector2(size, 1)), P[15] if lit else P[9])
+	for x in [1, size - 3]:
+		draw_rect(Rect2(left + Vector2(x, 1), Vector2(2, 2)), P[11] if lit else P[2])
 
 
-func _wire(index: int, from: Vector2, dest: Vector2, lit: bool) -> void:
-	var mid := _wire_height(index, from)
-	var bend := from.x + (98 if dest.x > from.x else -98)
-	var points := PackedVector2Array(
-		[
-			from,
-			from + Vector2(0, 29),
-			from + Vector2(6, 35),
-			Vector2(bend - 6, from.y + 35),
-			Vector2(bend, from.y + 41),
-			Vector2(bend, mid - 6),
-			Vector2(bend + 6, mid),
-			Vector2(dest.x - 7, mid),
-			Vector2(dest.x, mid - 7),
-			dest
-		]
-	)
-	if dest.x < from.x:
-		points = PackedVector2Array(
-			[
-				from,
-				Vector2(from.x, mid - 6),
-				Vector2(from.x - 6, mid),
-				Vector2(dest.x + 7, mid),
-				Vector2(dest.x, mid - 7),
-				dest
-			]
-		)
-	elif from.y > mid - 50.0:
-		points = PackedVector2Array(
-			[
-				from,
-				Vector2(from.x, mid - 6),
-				Vector2(from.x + 6, mid),
-				Vector2(dest.x - 7, mid),
-				Vector2(dest.x, mid - 7),
-				dest
-			]
-		)
+func _lift() -> void:
+	var lift := run.room.lift
+	var top := roundf(lift.y / GRID)
+	var base := roundf(run.room.low_stop / GRID)
+	for x in [roundf(lift.x / GRID) + 3, roundf((lift.x + lift.z) / GRID) - 3]:
+		draw_rect(Rect2(x - 1, top, 3, base - top + 5), P[0])
+		draw_rect(Rect2(x, top, 1, base - top + 4), P[9])
+		for y in range(int(top) + 6, int(base), 6):
+			draw_rect(Rect2(x - 1, y, 3, 1), P[8])
+		draw_circle(Vector2(x, top), 5, P[0])
+		draw_circle(Vector2(x, top), 4, P[10])
+		draw_circle(Vector2(x, top), 2, P[8])
+	_stone(Vector3(lift.x, run.lift_y, lift.z))
+	var center := Vector2(lift.x + lift.z / 2, run.lift_y) / GRID
+	_cap(center, lift.z)
+
+
+func _chain() -> void:
+	var foot := (run.winder.feet[-1] / GRID).round()
+	var wheel := Vector2(foot.x, 113)
+	var end := axle + Vector2(0, 46)
+	var active := run.tension > 0 and not run.pulling_back
+	var metal: Color = MINT if active else P[9]
+	draw_polyline(PackedVector2Array([foot, wheel, end]), P[0], 3)
+	draw_dashed_line(foot, wheel, metal, 1, 3)
+	draw_dashed_line(wheel, end, metal, 1, 3)
+	draw_circle(wheel, 6, P[0])
+	draw_circle(wheel, 5, metal)
+	draw_circle(wheel, 3, P[8])
+	draw_circle(wheel, 1, P[11])
+	_hardware("switch", foot - Vector2(10, 4))
+	if active and not reduced:
+		var bead := wheel.lerp(end, fposmod(age, 1.0)).round()
+		draw_rect(Rect2(bead - Vector2.ONE, Vector2(3, 3)), P[15])
+
+
+func _circuit(index: int, pad: Vector2, door: Vector2, powered: bool) -> void:
+	var side := -1 if door.x > pad.x else 1
+	var socket := door + Vector2(20 * side, -9 - index * 9)
+	var elbow := Vector2(198 - index * 6, 164 - index * 24)
+	var line := PackedVector2Array([pad + Vector2(0, 8)])
+	# Route the riser through the open shaft beside each landing.
 	if run.room.lift.z > 0:
-		points = PackedVector2Array(
-			[
-				from,
-				from + Vector2(0, 36),
-				from + Vector2(6, 42),
-				Vector2(dest.x - 6, from.y + 42),
-				Vector2(dest.x, from.y + 36),
-				dest
-			]
-		)
-	draw_polyline(points, INK, 7.0)
-	draw_polyline(points, Color("7a685b") if not lit else Color("009cac"), 4)
-	draw_polyline(points, Color("cda262") if not lit else MINT, 1.6)
-	if lit:
-		draw_polyline(points, Color(0.1, 1.0, 1.0, 0.12), 10)
-		_light(dest, 50, Color(0.2, 0.95, 1, 0.42))
-	_terminal(points, dest, lit)
-
-
-func _terminal(_points: PackedVector2Array, dest: Vector2, lit: bool) -> void:
-	draw_circle(dest, 8, INK)
-	draw_circle(dest, 6, GOLD)
-	draw_circle(dest, 4, MINT if lit else Color("2c2833"))
-
-
-func _winding_chain() -> void:
-	var p := run.winder.feet[-1]
-	var lit := run.tension > 0 and not run.pulling_back
-	var ink := Color("58f7fb") if lit else Color("697f92")
-	var end := Vector2(448, 232)
-	var joint := Vector2(p.x, 350)
-	draw_polyline(PackedVector2Array([p, joint, end]), INK, 5)
-	draw_dashed_line(p, joint, ink, 2.4, 6)
-	draw_dashed_line(joint, end, ink, 2.4, 6)
-	_gear(joint, 60, age * 0.68 if lit and not reduced else 0.0, ink)
-	_part(Rect2(p.x - 39, p.y - 10, 78, 17), SWITCH, ink)
-	if lit:
-		_light(p - Vector2(0, 37), 188, Color(MINT, 0.5))
-		if not reduced:
-			_light(joint.lerp(end, fposmod(age, 1)), 55, Color(MINT, 0.9))
-
-
-func _socket(door: Vector2, side: int, index: int) -> Vector2:
-	return door + Vector2(side * (58 + index * 15), -47 - index * 23)
+		socket = Vector2(roundf(run.room.lift.x / GRID) + 3, roundf(run.lift_y / GRID) + 6)
+		elbow.x = socket.x - 9
+	elif run.room.clock_ride:
+		elbow.x = 88 if door.x < 160 else 235 - index * 6
+	elif run.room.rescue or run.room.plates.size() == 1:
+		elbow.x = 185
+	if index == 1:
+		line.append(pad + Vector2(0, 16))
+		line.append(Vector2(92, pad.y + 16))
+		line.append(Vector2(92, elbow.y))
+	else:
+		line.append(Vector2(pad.x, elbow.y))
+	line.append(elbow)
+	line.append(Vector2(elbow.x, socket.y))
+	line.append(socket)
+	var charge: Color = P[15] if powered else P[9]
+	draw_polyline(line, P[0], 3.0)
+	draw_polyline(line, charge, 1.0)
+	var contact := pad + Vector2(0, 7)
+	draw_rect(Rect2(contact - Vector2(2, 1), Vector2(5, 3)), P[1])
+	draw_rect(Rect2(contact - Vector2(1, 0), Vector2(3, 2)), charge)
+	draw_rect(Rect2(socket - Vector2(3, 3), Vector2(7, 7)), P[0])
+	draw_rect(Rect2(socket - Vector2(2, 2), Vector2(5, 5)), P[9])
+	draw_rect(Rect2(socket - Vector2(1, 1), Vector2(3, 3)), P[15] if powered else P[1])
 
 
 func _machines() -> void:
-	var room := run.room
-	var door := room.exit
-	if room.rescue:
-		_winding_chain()
-	if room.clock_ride:
-		var hand := run.hand_at(run.frame_index())
-		var glow := Color.WHITE if run.door_open else Color("736663")
-		var width := ClockRun.HAND_WIDTH
-		draw_texture_rect_region(
-			STONE, Rect2(hand.x - width / 2, hand.y - 2, width, 25), Rect2(CAR.position, Vector2(430, 125)), glow
-		)
-		if run.door_open:
-			_light(hand, 122, Color(0.35, 0.95, 1.0, 0.4))
-			var end := Vector2(width / 2 - 3, 0)
-			draw_line(hand - end, hand + end, MINT, 3)
-	if room.lift.z > 0:
-		var car := room.lift
-		for x in [car.x + 10, car.x + car.z - 10]:
-			draw_line(Vector2(x, car.y), Vector2(x, room.low_stop + 20), Color("302736"), 7)
-			draw_line(Vector2(x, car.y), Vector2(x, room.low_stop + 20), Color("a5814b"), 2)
-			_gear(Vector2(x, car.y), 38, run.lift_y * 0.03, Color("d4a869"))
-		draw_texture_rect_region(
-			STONE, Rect2(car.x, run.lift_y - 1, car.z, 31), Rect2(CAR.position, Vector2(498, 125))
-		)
-	for ledge in room.stone:
+	var door := (run.room.exit / GRID).round()
+	if run.room.rescue and not run.freed:
+		_chain()
+	if run.room.lift.z > 0:
+		_lift()
+	for ledge in run.room.stone:
 		_stone(ledge)
-	_part(Rect2(door.x - 58, door.y - 150, 116, 151), GATE)
-	if door_glow > 0:
-		_light(door - Vector2(0, 61), 239, Color(1.0, 0.75, 0.26, 0.31 * door_glow))
-		_part(Rect2(door.x - 58, door.y - 150, 116, 151), OPEN, Color(1, 1, 1, door_glow))
-	for i in room.plates.size():
-		var p := room.plates[i]
-		var lit := bool(run.powered & (1 << i))
-		var side := 1 if door.x < 480 else -1
-		var pin := _socket(door, side, i)
-		if room.lift.z > 0:
-			pin = Vector2(room.lift.x + 11, run.lift_y + 10)
-		_wire(i, p, pin, lit)
-		var strength := 0.62 if lit else 0.16 + 0.09 * sin(age * 3)
-		_light(p - Vector2(0, 4), 108, Color(0.12, 1.0, 1.0, strength))
-		_part(
-			Rect2(p.x - 39, p.y - (10 if lit else 15), 78, 17 if lit else 21),
-			SWITCH,
-			Color.WHITE if lit else Color("c7d7e7")
-		)
+	_hardware("ivy", Vector2(10, 89))
+	_hardware("ivy", Vector2(300, 133))
+	_hardware("open" if run.door_open else "closed", door - Vector2(16, 41))
+	for i in run.room.plates.size():
+		var pad := (run.room.plates[i] / GRID).round()
+		var on := bool(run.powered & (1 << i))
+		_circuit(i, pad, door, on)
+		_hardware("switch", pad - Vector2(10, 4 if on else 6))
+		if on:
+			draw_rect(Rect2(pad - Vector2(9, 2), Vector2(18, 3)), P[14])
+			draw_rect(Rect2(pad - Vector2(9, 2), Vector2(18, 1)), P[15])
+	if run.room.clock_ride:
+		_cap(run.hand_at(run.frame_index()) / GRID, ClockRun.HAND_WIDTH, run.door_open)
 
 
-const SIZE := 3.2
+func _draw_trail() -> void:
+	for i in trail.size():
+		var point := (trail[i] / GRID).round()
+		if i % 2 == 0:
+			draw_rect(Rect2(point, Vector2.ONE), P[11])
 
 
-# Sample the same motion history as the echo. Each fold follows an older
-# shoulder position, so it catches up naturally when the player turns.
-func _scarf(base: Vector2, pose: int, track: Recording, frame: int, ghost: bool, opacity: float) -> void:
-	var direction := signi(pose)
-	var knot := base + Vector2(0, -47 if absi(pose) <= 14 else -44)
-	var centers := PackedVector2Array()
-	var edges := PackedVector2Array()
-	var shade := Color("129aa8") if ghost else Color("ad4c0c")
-	var body := Color("43edf1") if ghost else Color("ffac13")
-	var rim := Color("ceffff") if ghost else Color("fff096")
-	var phase := age * 5.2
-	if ghost:
-		phase = frame * 0.087
-	for i in 16:
-		var ratio := i / 15.0
-		var lag := Vector2.ZERO
-		if not reduced and not track.feet.is_empty():
-			var past := track.sample(maxi(frame - i, 0))
-			var now := track.sample(frame)
-			lag = track.feet[past] - track.feet[now]
-		var wave := sin(phase - 7.8 * ratio) * (2 + ratio * 7) if not reduced else 0.0
-		var dx := -direction * (ratio * 49.0) + lag.x * 0.49
-		var dy := wave + clampf(lag.y * 0.18, -10, 12) + 10 * ratio
-		if absf(lag.x) > 1:
-			dy -= 14 * ratio
-		centers.append((knot + Vector2(dx, dy)).round())
-		var half := 6.5 - 1.8 * ratio
-		if i >= 13:
-			half *= (16 - i) / 3.0
-		edges.append(Vector2(0, half))
-	for i in range(1, centers.size()):
-		var a := centers[i - 1]
-		var b := centers[i]
-		var e := edges[i - 1]
-		var f := edges[i]
-		if a.x == b.x:
-			continue
-		draw_colored_polygon(PackedVector2Array([a - e, b - f, b + f, a + e]), Color(shade, opacity))
-		draw_colored_polygon(PackedVector2Array([a - e, b - f, b + f * 0.48, a + e * 0.48]), Color(body, opacity))
-		draw_line(a - e, b - f, Color(rim, opacity), 2.1)
-
-
-func _actor(at: Vector2, signed_pose: int, track: Recording, ghost: bool, on_switch: bool, opacity := 1.0) -> void:
-	var p := at.round() - Vector2(0, ClockRun.PLATE_HEIGHT if on_switch else 0.0)
-	var f := absi(signed_pose) - 1
-	var height := 31 if f < 14 else (29 if f < 24 else 27)
-	var color := MINT if ghost else GOLD
-	_light(p - Vector2(0, 28), 111, Color(color, 0.3 * opacity if ghost else 0.14 * opacity))
-	var scarf_frame := run.memory_frame if track == run.winder else run.frame_index()
-	_scarf(p, signed_pose, track, scarf_frame, ghost, opacity)
-	var direction := signi(signed_pose)
-	draw_set_transform(p, 0, Vector2(direction, 1))
-	var scale_factor := SIZE
-	var clip := Rect2((f % 8) * 32, (f / 8) * 32, 32, 32)
-	var rect := Rect2(-12 * scale_factor, -height * scale_factor, 32 * scale_factor, 32 * scale_factor)
-	var tex := clothes.cyan if ghost else clothes.gold
-	draw_texture_rect_region(
-		tex, Rect2(rect.position + Vector2(0, 2), rect.size), clip, Color(0, 0, 0, 0.28 * opacity)
-	)
-	draw_texture_rect_region(tex, rect, clip, Color(1, 1, 1, opacity * (0.89 if ghost else 1.0)))
-	draw_set_transform(Vector2.ZERO)
-
-
-func _word(value: String, at: Vector2, size: int, color: Color, outline := 5) -> void:
-	var base := (at - Vector2(TYPE.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x / 2, 0)).round()
-	draw_string_outline(TYPE, base, value, HORIZONTAL_ALIGNMENT_LEFT, -1, size, outline, INK)
-	draw_string(TYPE, base, value, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
+func _label(value: String, x: int, y: int, color: Color) -> void:
+	var width := roundi(letters.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x)
+	var at := Vector2(clampi(x - width / 2, 2, 318 - width), y)
+	draw_string(letters, at + Vector2.DOWN, value, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, P[0])
+	draw_string(letters, at, value, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, color)
 
 
 func _header() -> void:
-	_word(run.room.title.to_upper(), Vector2(147, 39), 26, WHITE)
-	var clocks := "%.1f" % ((Recording.LENGTH - run.time) / 60.0) if not run.freed else "0.0"
-	_word(clocks + "s", Vector2(480, 41), 39, MINT)
-	for x in [393, 567]:
-		draw_line(Vector2(x - 22, 29), Vector2(x + 22, 29), Color("5bbeca"), 1.8)
-		draw_circle(Vector2(x, 29), 3, MINT)
-	if not run.room.rescue:
-		_word("ECHOES   %d / %d" % [run.history.size(), ClockRun.MAX_COPIES], Vector2(837, 39), 26, MINT)
+	draw_rect(Rect2(0, 0, 320, 15), P[0])
+	draw_rect(Rect2(0, 14, 320, 1), P[3])
+	_label(run.room.title.to_upper(), 50, 11, P[12])
+	if run.freed:
+		_label("0.0s", 160, 11, MINT)
+		return
+	var seconds := (Recording.LENGTH - run.time) / 60.0
+	_label("%.1fs" % seconds, 160, 11, P[11] if seconds > 2.0 else P[13])
+	for x in [125, 195]:
+		draw_rect(Rect2(x - 9, 7, 18, 1), P[8])
+		draw_rect(Rect2(x - 1, 6, 3, 3), P[10])
+	if run.room.rescue:
+		return
+	_label("ECHOES", 264, 11, P[15])
+	for i in ClockRun.MAX_COPIES:
+		var tint: Color = P[15] if run.history.size() > i else P[3]
+		draw_rect(Rect2(287 + i * 11, 4, 7, 7), tint)
+		draw_rect(Rect2(288 + i * 11, 5, 5, 5), P[14] if run.history.size() > i else P[0])
+
+
+func _callout(value: String, at: Vector2, height: int) -> void:
+	var point := (at / GRID).round() - Vector2(0, height)
+	var width := ceili(letters.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x)
+	point.x = clampf(point.x, width / 2 + 3, 317 - width / 2)
+	draw_rect(Rect2(point.x - width / 2 - 3, point.y - 9, width + 6, 12), P[0])
+	_label(value, point.x, point.y, WHITE)
+
+
+func _prompt(value: String, color: Color) -> void:
+	var copy := value
+	while copy.contains("   "):
+		copy = copy.replace("   ", "  ")
+	if letters.get_string_size(copy, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x > 312:
+		var split := copy.rfind(" ", copy.length() / 2)
+		draw_rect(Rect2(0, 157, 320, 23), P[0])
+		_label(copy.left(split), 160, 167, color)
+		_label(copy.substr(split + 1), 160, 177, color)
+	else:
+		_label(copy, 160, 177, color)
 
 
 func _hud() -> void:
 	var start_age := age - entered
 	_header()
 	if notice_for > 0.0:
-		_word(notice, Vector2(480, 523), 26, GOLD)
+		_prompt(notice, GOLD)
 	elif hint:
-		_word(run.room.hint, Vector2(480, 523), 22, WHITE)
+		_prompt(run.room.hint, WHITE)
 	elif run.room.rescue:
 		if run.freed:
-			_word("Follow your first echo", Vector2(480, 523), 26, GOLD)
-		elif run.tension > 0 and (not run.pulling_back or run.contacts):
-			_word("Your first echo is still winding the clock.", Vector2(480, 523), 27, WHITE)
+			_prompt("Follow your first echo", GOLD)
+		elif run.tension > 0 and not run.pulling_back:
+			_prompt("Your first echo is still winding the clock.", WHITE)
 		elif run.pulling_back or run.contacts:
-			_word("Hold the switch. Let the clock unwind.", Vector2(480, 523), 26, MINT)
+			_prompt("Hold the switch. Let the clock unwind.", MINT)
 		else:
-			_word("You left someone behind.", Vector2(480, 523), 27, WHITE)
+			_prompt("You left someone behind.", WHITE)
 	elif run.room.solid_echoes and run.room.plates.is_empty():
 		if run.floor_index == 1:
-			_word("Reach the door", Vector2(480, 523), 26, GOLD)
+			_prompt("Reach the door", GOLD)
 		elif run.history.is_empty():
-			_word("You can stand on an echo.   Move near the edge, then press E.", Vector2(480, 523), 23, MINT)
+			_prompt("Move near the edge. E leaves a step to climb.", MINT)
 		elif run.floor_index >= run.room.stone.size():
 			if chapter == 4 and run.history.size() == 1:
-				_word("E   Leave this echo on the first", Vector2(480, 523), 24, MINT)
+				_prompt("E   Leave this echo on the first", MINT)
 			elif chapter != 4 or run.floor_index == run.room.stone.size() + 1:
-				_word("Jump to the balcony", Vector2(480, 523), 26, GOLD)
+				_prompt("Jump to the balcony", GOLD)
 			else:
-				_word("SPACE   Climb the second echo", Vector2(480, 523), 24, MINT)
+				_prompt("SPACE   Climb the second echo", MINT)
 		elif chapter == 4 and run.history.size() == 1:
-			_word("E   Leave another echo        Backspace   Undo        H   Hint", Vector2(480, 523), 23, WHITE)
+			_prompt("E  Leave echo    Backspace  Undo    H  Hint", WHITE)
 		else:
-			_word("SPACE   Jump onto an echo        R   Retry        H   Hint", Vector2(480, 523), 23, WHITE)
+			_prompt("SPACE  Jump onto an echo   R  Retry   H  Hint", WHITE)
 	elif run.room.clock_ride and run.door_open and not run.contacts:
 		if run.floor_index == run.room.stone.size() + (run.history.size() if run.room.solid_echoes else 0):
-			_word("Jump when the hand nears the door", Vector2(480, 523), 25, GOLD)
+			_prompt("Jump when the hand nears the door", GOLD)
 		elif run.floor_index == 1:
-			_word("Reach the door", Vector2(480, 523), 26, GOLD)
+			_prompt("Reach the door", GOLD)
+		elif run.floor_index == -1 and run.pos.y < 260:
+			_prompt("Land on the balcony", GOLD)
 		elif run.time > 325 and run.floor_index == 0:
-			_word("R   Retry the jump. Your echoes stay.", Vector2(480, 523), 25, MINT)
+			_prompt("R   Retry the jump. Your echoes stay.", MINT)
 		elif run.time >= 242 and run.floor_index == 0 and absf(run.pos.x - 480) <= 35:
-			_word("SPACE   Jump onto the hand", Vector2(480, 523), 26, GOLD)
+			_prompt("SPACE   Jump onto the hand", GOLD)
 		else:
-			_word("Stand below VI and catch the moving hand", Vector2(480, 523), 25, MINT)
+			_prompt("Stand under the dial. Jump onto the hand.", MINT)
 	elif run.room.lift.z > 0 and run.contacts:
 		var action := (
 			"Hold until the lift is down" if run.lift_y < run.room.low_stop else "Step off to raise the lift"
 		)
-		_word(action, Vector2(480, 523), 26, GOLD)
+		_prompt(action, GOLD)
 	elif run.room.lift.z > 0 and run.floor_index >= 1:
 		if run.floor_index == 1:
-			_word("Reach the door", Vector2(480, 523), 26, GOLD)
+			_prompt("Reach the door", GOLD)
 		elif run.lift_y <= run.room.lift.y + 32:
-			_word("Jump to the balcony", Vector2(480, 523), 26, GOLD)
+			_prompt("Jump to the balcony", GOLD)
+		else:
+			_prompt("Ride the lift to the balcony", MINT)
 	elif run.room.lift.z > 0 and not run.history.is_empty():
 		if not run.active:
-			_word("Move to start your echo. Jump onto the lift as it comes down.", Vector2(480, 523), 23, MINT)
+			_prompt("Move to start. Jump on as the lift comes down.", MINT)
 		elif run.lift_y == run.room.lift.y and run.reached_bottom and run.lift_stop == 0:
-			_word("R   Try the lift again        Backspace   Change the echo", Vector2(480, 523), 24, WHITE)
+			_prompt("R   Try the lift again    Backspace   Change the echo", WHITE)
 		else:
-			_word("Wait for the lift, then jump aboard.      R   Retry", Vector2(480, 523), 24, MINT)
+			_prompt("Wait for the lift, then jump aboard.   R   Retry", MINT)
 	elif run.room.lift.z > 0 and not run.reached_bottom:
-		_word("Lower the lift with the switch.      H   Hint", Vector2(480, 523), 25, WHITE)
+		_prompt("Lower the lift with the switch.   H   Hint", WHITE)
 	elif run.room.lift.z > 0:
-		_word("E   Save that route, then jump on the lift", Vector2(480, 523), 25, MINT)
+		_prompt("E   Save that route, then jump on the lift", MINT)
 	elif run.contacts and not run.history.is_empty() and run.history[0].switches[-1] == run.contacts:
-		_word("Your echo has this switch.      H   Hint", Vector2(480, 523), 24, MINT)
+		_prompt("Your echo has this switch.   H   Hint", MINT)
 	elif run.contacts and run.history.size() < 2:
-		_word("E   Leave echo", run.pos - Vector2(0, 103), 26, WHITE)
-		_word("Your echo will repeat this run.", Vector2(480, 523), 23, MINT)
+		_callout("E  Leave echo", run.pos, 29)
+		_prompt("Your echo will repeat this run.", MINT)
 	elif run.door_open and run.room.door_mask != 0:
-		_word("Reach the door", Vector2(480, 523), 26, GOLD)
+		_prompt("Reach the door", GOLD)
 	elif chapter == 0 and not run.active and not run.history.is_empty():
-		_word("Run right and jump. Your echo will hold the switch.", Vector2(480, 523), 24, MINT)
+		_prompt("Jump right. Your echo will hold the switch.", MINT)
 	elif chapter == 0 and run.history.is_empty():
-		_word("A  D   Move        SPACE   Jump        H   Hint", Vector2(480, 523), 25, WHITE)
+		_prompt("A  D   Move    SPACE   Jump    H   Hint", WHITE)
 		if visited == 0 and start_age > 0.35:
-			_word("Stand here", run.room.plates[0] - Vector2(0, 47 + sin(age * 3) * 3), 23, MINT)
+			_callout("Stand here", run.room.plates[0], 14)
 	else:
-		_word("E   Leave echo        R   Retry        H   Hint        ESC   Pause", Vector2(480, 523), 23, WHITE)
-	if stopped:
-		draw_rect(FULL, Color(0.01, 0.035, 0.085, 0.8))
-		_word("Time stands still", Vector2(480, 196), 58, GOLD)
-		_word("ESC   Resume        R   Restart room", Vector2(480, 262), 29, WHITE)
-		_word(
-			(
-				"M   Sound "
-				+ ("off" if settings.mute else "on")
-				+ "        V   Motion "
-				+ ("reduced" if reduced else "full")
-			),
-			Vector2(480, 304),
-			25,
-			MINT
-		)
-		_word("Backspace   Undo echo        F11   Fullscreen", Vector2(480, 345), 23, WHITE)
-		var clock_volume := "quiet" if settings.quiet else "normal"
-		_word("T   Ticking " + clock_volume + "        H   Hint during play", Vector2(480, 386), 22, WHITE)
+		_prompt("E   Leave echo    R   Retry    H   Hint    ESC   Pause", WHITE)
 
 
-func _draw_trail() -> void:
-	for i in trail.size():
-		draw_circle(trail[i], 1.5 + i * 0.32, Color(GOLD, 0.25 + i * 0.09))
+func _end_card() -> void:
+	draw_rect(Rect2(Vector2.ZERO, Layout.SCREEN), P[0])
+	if coda_time > 0.7:
+		_label("CLOCKWORK REBELLION", 160, 81, GOLD)
+	if coda_time > 2.1:
+		_label("You both left. The clock kept ticking.", 160, 101, MINT)
+		_label("SPACE   Play again", 160, 158, WHITE)
+
+
+func _pause_controls() -> String:
+	return "Backspace   Undo echo in play"
+
+
+func _echoes() -> void:
+	var tick := run.frame_index()
+	if run.room.rescue and not run.freed:
+		var memory := run.winder
+		var i := run.memory_frame
+		var winding := i == memory.feet.size() - 1
+		var pose := memory.frames[i]
+		if winding:
+			pose = signi(pose) * Recording.idle_pose(int(age * 60))
+		_actor(memory.feet[i], pose, true, winding)
+	for echo in run.history:
+		var i := echo.sample(tick)
+		if not run.active and echo.feet[i].distance_to(run.pos) < 65.0:
+			continue
+		_actor(echo.feet[i], echo.pose(tick), true, echo.switches[i] != 0)
+		if run.room.solid_echoes:
+			_cap(run.echo_top(echo, tick) / GRID, ClockRun.ECHO_WIDTH)
 
 
 func _draw() -> void:
 	if not run:
 		return
 	if ending:
-		draw_rect(FULL, Color("040815"))
-		if coda_time > 0.7:
-			_word("Clockwork Rebellion", Vector2(480, 254), 65, GOLD)
-		if coda_time > 2.1:
-			_word("You both left. The clock kept ticking.", Vector2(480, 306), 29, MINT)
-			_word("SPACE   Play again", Vector2(480, 474), 23, WHITE)
+		_end_card()
 		return
+	# Keep the landing visible when the moving hand carries the cat above
+	# the clock. The HUD stays pinned to its own rows.
+	offset.y = maxf(0, 37 - roundf(run.pos.y / GRID))
+	if offset.y > 0:
+		draw_rect(Rect2(0, 0, 320, offset.y), P[1])
+	draw_set_transform(offset)
 	_backdrop()
 	_machines()
-	var t := run.frame_index()
-	if run.room.rescue and not run.freed:
-		var memory := run.winder
-		var i := run.memory_frame
-		_actor(memory.feet[i], memory.pose(i), memory, true, i == memory.feet.size() - 1, 0.92)
-	for ghost in run.history:
-		var j := ghost.sample(t)
-		_actor(ghost.feet[j], ghost.pose(t), ghost, true, ghost.switches[j] != 0)
-		if run.room.solid_echoes:
-			var top := run.echo_top(ghost, t)
-			draw_line(top - Vector2(23, 0), top + Vector2(23, 0), MINT, 3)
+	_echoes()
 	if not reduced:
 		_draw_trail()
-	_actor(
-		run.pos, run.live_pose if run.active else -1 - (int(age * 4) % 4), run.recording, false, run.contacts != 0
-	)
+	var pose := run.live_pose if run.active else run.facing * Recording.idle_pose(int((age - entered) * 60))
+	_actor(run.pos, pose, false, run.contacts != 0)
+	draw_set_transform(Vector2.ZERO)
+	draw_rect(Rect2(0, 166, 320, 14), P[0])
+	if stopped:
+		_header()
+		draw_rect(Rect2(38, 48, 244, 82), P[3])
+		draw_rect(Rect2(39, 49, 242, 80), P[0])
+		_label("TIME STANDS STILL", 160, 63, P[11])
+		_label("ESC Resume   R Restart   F11 Fullscreen", 160, 80, P[12])
+		var audio := "OFF" if settings.mute else "ON"
+		var motion := "REDUCED" if reduced else "FULL"
+		_label("M Sound %s   V Motion %s" % [audio, motion], 160, 93, P[15])
+		_label("T Tick " + ("QUIET" if settings.quiet else "NORMAL") + "   H Hint in play", 160, 106, P[12])
+		_label(_pause_controls(), 160, 119, P[12])
+	else:
+		_hud()
 	if warp > 0 and not reduced:
-		draw_rect(FULL, Color(0.34, 0.93, 1.0, warp * 0.14))
-	_hud()
+		var border := roundi(warp * 3)
+		draw_rect(Rect2(0, 0, 320, 180), P[14], false, border + 1)
 	if blackout > 0:
-		draw_rect(FULL, Color(0.01, 0.04, 0.08, blackout))
+		draw_rect(Rect2(0, 0, roundf(320 * blackout), 180), P[0])

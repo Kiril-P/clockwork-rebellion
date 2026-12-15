@@ -2,6 +2,11 @@ class_name Recording
 extends RefCounted
 
 const LENGTH := 600
+# Positive poses face right. The original saves used a subset of 1–26
+# for idle, stride, rise and fall, in the same order as the cat.
+const LAND := 27
+const BLINK := 30
+
 var feet := PackedVector2Array()
 var frames := PackedInt32Array()
 var switches := PackedByteArray()
@@ -26,8 +31,15 @@ func through(last: int) -> Recording:
 	return result
 
 
+static func idle_pose(tick: int) -> int:
+	# Blink once every four tail sweeps.
+	if tick / 8 % 32 == 21:
+		return BLINK
+	return 1 + tick / 8 % 8
+
+
 func pose(at: int) -> int:
 	var i := sample(at)
 	if at == i:
 		return frames[i]
-	return signi(frames[i]) * (1 + (at / 13) % 4)
+	return signi(frames[i]) * idle_pose(at - frames.size())

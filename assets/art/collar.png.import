@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ca8h5e7ntcirn"
-path="res://.godot/imported/belfry.png-f41ec9728d84c130bafa544c943eaf3e.ctex"
+uid="uid://gyi3tj06txc7"
+path="res://.godot/imported/collar.png-8fb5b833931274cdca35a190f9323e19.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/belfry.png"
-dest_files=["res://.godot/imported/belfry.png-f41ec9728d84c130bafa544c943eaf3e.ctex"]
+source_file="res://assets/art/collar.png"
+dest_files=["res://.godot/imported/collar.png-8fb5b833931274cdca35a190f9323e19.ctex"]
 
 [params]
 

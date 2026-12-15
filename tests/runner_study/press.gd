@@ -2,9 +2,10 @@ extends SceneTree
 ## Build the clock room from the reference paintings and OboroPixel’s original cat.
 ## Run with godot --headless --script tests/runner_study/press.gd -- <artist-downloads>
 
-const Layout := preload("res://tests/runner_study/layout.gd")
+const Layout := preload("res://game/clock_layout.gd")
 const SOURCE := "res://tests/runner_study/sources/"
-const OUTPUT := "res://tests/runner_study/art/"
+const GAME := "res://assets/art/"
+const STUDY := "res://tests/runner_study/art/"
 const SWATCHES := Layout.PALETTE
 const CAT_PACK := "FreeCatCharacterAnimations.zip"
 const CLEAR := Color(0, 0, 0, 0)
@@ -281,6 +282,35 @@ func _costume(sheet: Image, bank: int) -> Image:
 	return atlas
 
 
+# Keep the outline and a glint of warm brass under the glass.
+func _silhouette(collar: Image) -> Image:
+	var size := Layout.FRAME * Vector2i(Layout.COLUMNS, 4)
+	var shadow := collar.get_region(Rect2i(Vector2i.ZERO, size))
+	for y in size.y:
+		for x in size.x:
+			var p := shadow.get_pixel(x, y)
+			if p.a > 0:
+				shadow.set_pixel(x, y, SWATCHES[3] if p == SWATCHES[10] else SWATCHES[1])
+	return shadow
+
+
+# The window icon uses the same idle drawing and brass dial as the first room.
+func _emblem(dusk: Image, collar: Image) -> Image:
+	var center := Vector2i(64, 64)
+	var icon := dusk.get_region(Rect2i(Vector2i(Layout.AXLE) - center, center * 2))
+	for y in icon.get_height():
+		for x in icon.get_width():
+			if Vector2(x + 0.5, y + 0.5).distance_to(center) > 52.0:
+				icon.set_pixel(x, y, CLEAR)
+	var idle := collar.get_region(Rect2i(Vector2i.ZERO, Layout.FRAME))
+	var cat := idle.get_region(idle.get_used_rect())
+	var size := cat.get_size() * 3
+	cat.resize(size.x, size.y, Image.INTERPOLATE_NEAREST)
+	icon.blend_rect(cat, Rect2i(Vector2i.ZERO, size), center - size / 2)
+	icon.resize(512, 512, Image.INTERPOLATE_NEAREST)
+	return icon
+
+
 func _init() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.size() != 1:
@@ -296,14 +326,21 @@ func _init() -> void:
 		printerr("Expected three complete cat banks in costumes.png")
 		quit(1)
 		return
+	var collar := _costume(drawings, 0)
+	var dusk := _background("hall.png")
+	if not collar or not dusk:
+		quit(1)
+		return
 	var images := {
-		"hall": _background("hall.png"),
-		"belfry": _background("belfry.png"),
-		"hardware": _parts(),
-		"cat": cat,
-		"collar": _costume(drawings, 0),
-		"watchmaker": _costume(drawings, 1),
-		"courier": _costume(drawings, 2),
+		GAME + "dusk.png": dusk,
+		GAME + "emblem.png": _emblem(dusk, collar),
+		STUDY + "belfry.png": _background("belfry.png"),
+		GAME + "hardware.png": _parts(),
+		STUDY + "cat.png": cat,
+		GAME + "collar.png": collar,
+		GAME + "winder.png": _silhouette(collar),
+		STUDY + "watchmaker.png": _costume(drawings, 1),
+		STUDY + "courier.png": _costume(drawings, 2),
 	}
 	for name in images:
 		var picture: Image = images[name]
@@ -318,7 +355,7 @@ func _init() -> void:
 					quit(1)
 					return
 	for name in images:
-		var status: Error = images[name].save_png(OUTPUT + name + ".png")
+		var status: Error = images[name].save_png(name)
 		if status != OK:
 			printerr("Could not save ", name, ": ", error_string(status))
 			quit(1)

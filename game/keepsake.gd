@@ -61,10 +61,8 @@ static func _recover(data: Dictionary, entrance: Chamber) -> Recording:
 		and feet.size() in range(1, Recording.LENGTH + 1)
 	):
 		for i in feet.size():
-			if (
-				not Rect2(0, 0, 960, 598).has_point(feet[i])
-				or absi(frames[i]) not in [1, 2, 3, 4, 9, 10, 11, 12, 13, 14, 21, 25]
-			):
+			var pose := absi(frames[i])
+			if not Rect2(0, 0, 960, 598).has_point(feet[i]) or pose < 1 or pose > Recording.BLINK:
 				break
 			echo.add(feet[i], frames[i], 0)
 		if echo.feet.size() == feet.size() and feet[-1].distance_to(entrance.plates[0]) < 37:
