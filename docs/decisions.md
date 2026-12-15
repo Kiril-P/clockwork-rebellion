@@ -8,6 +8,10 @@
 - “try out different things and we can playtest and try and zoom in on 1.” The separate dial exercise was confusing. Keep the runner and the effect of every action visible in one room.
 - “Push it closer to #5 with a larger runner and flowing scarf.” The larger silhouette still matters. The first runner and both later scarf designs were rejected.
 
+## The same clock · 15 December 2026
+
+Kiril chose “A · Open on the mystery, close on the same clock.” Bell collar watches a shadow cross the dial. Space or a click opens the tower at the saved room. The first movement still belongs to the player. After the last door, show the same clock and two empty ledges. Hold the silence, then let the tick and the first helper’s recorded footsteps return together. The practice scenes go straight to their puzzles.
+
 ## Respawning · 15 December 2026
 
 Kiril chose “B on a fall, A on R.” A fall retraces the missed jump for up to 0.2 seconds. Pressing a direction or jumping cuts straight to play. R snaps the cat back with a spark at its paws. Keep the blue bells for a new echo. A held key only starts a run by itself when the player deliberately retries with R.

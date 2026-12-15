@@ -21,7 +21,7 @@ var last_direction := 0
 
 func _ready() -> void:
 	add_to_group("kit_sim")
-	Kit.sim_version = 7
+	Kit.sim_version = 8
 	view = TowerView.new()
 	add_child(sound)
 	add_child(view)
@@ -34,6 +34,7 @@ func _ready() -> void:
 	view.settings = save
 	sound.settings = save
 	AudioServer.set_bus_mute(0, save.mute)
+	view.opening = route == Route.STORY
 	enter(save.next_room)
 
 
@@ -42,11 +43,20 @@ func checkpoint() -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and run and not ending and not transition:
-		view.stopped = true
-		sound.pause_room(true)
-		jump_queued = false
-		view.queue_redraw()
+	if not run:
+		return
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		_pause(true)
+	elif what == NOTIFICATION_APPLICATION_FOCUS_IN and (view.opening or ending or transition > 0):
+		# Only a playable lap needs an explicit resume.
+		_pause(false)
+
+
+func _pause(paused: bool) -> void:
+	view.stopped = paused
+	sound.pause_room(paused)
+	jump_queued = false
+	view.queue_redraw()
 
 
 func enter(index: int) -> void:
@@ -76,25 +86,31 @@ func wait_for_input() -> void:
 
 func kit_checksum() -> int:
 	return hash([
-		room_index, run.time, run.pos, run.velocity, run.powered,
+		room_index, view.opening, ending, run.time, run.pos, run.velocity, run.powered,
 		run.lift_y, run.history.size(), run.strikes, run.struck_at
 	])
+
+
+func _turn_page() -> void:
+	if view.opening:
+		view.opening = false
+		_pause(false)
+		view.show_room(run, room_index)
+		sound.play("low")
+	elif ending and view.coda_time >= TowerView.LAST_TICK:
+		enter(0)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		_turn_page()
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not event.pressed or event.echo or transition > 0:
 		return
 	var key: int = event.keycode
-	if ending:
-		if view.coda_time >= 2.1 and key in [KEY_SPACE, KEY_ENTER, KEY_R]:
-			save.first = null
-			enter(0)
-		return
-	if key == KEY_ESCAPE:
-		view.stopped = not view.stopped
-		sound.pause_room(view.stopped)
-		jump_queued = false
-	elif key == KEY_F11 or (key == KEY_ENTER and event.alt_pressed):
+	if key == KEY_F11 or (key == KEY_ENTER and event.alt_pressed):
 		var windowed := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_WINDOWED
 		DisplayServer.window_set_mode(
 			DisplayServer.WINDOW_MODE_FULLSCREEN if windowed else DisplayServer.WINDOW_MODE_WINDOWED
@@ -110,6 +126,11 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	elif key == KEY_V:
 		save.reduced = not save.reduced
 		checkpoint()
+	elif view.opening or ending:
+		if key in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER] or (ending and key == KEY_R):
+			_turn_page()
+	elif key == KEY_ESCAPE:
+		_pause(not view.stopped)
 	elif view.stopped:
 		if key == KEY_R:
 			view.stopped = false
@@ -139,21 +160,31 @@ func movement() -> int:
 	return last_direction if right and left else int(right) - int(left)
 
 
+func _tick() -> void:
+	if pendulum == 0 or pendulum == ClockRun.BEAT:
+		sound.play("tick" if pendulum == 0 else "tock")
+	pendulum = (pendulum + 1) % (2 * ClockRun.BEAT)
+
+
 func _physics_process(dt: float) -> void:
 	if view.stopped:
 		return
 	if ending:
 		view.coda_time += dt
-		if view.coda_time >= 2.1 and view.coda_time - dt < 2.1:
-			sound.play("tick" if route == Route.STORY else "high")
-			sound.music.stop()
+		if view.coda_time >= TowerView.LAST_TICK:
+			if route == Route.STORY:
+				_tick()
+			elif view.coda_time - dt < TowerView.LAST_TICK:
+				sound.play("high")
 		view.queue_redraw()
 		return
 	# The pendulum runs through a handoff, even while the next lap waits.
 	if not run.freed:
-		if pendulum == 0 or pendulum == ClockRun.BEAT:
-			sound.play("tick" if pendulum == 0 else "tock")
-		pendulum = (pendulum + 1) % (2 * ClockRun.BEAT)
+		_tick()
+	if view.opening:
+		view.age += dt
+		view.queue_redraw()
+		return
 	if transition > 0:
 		transition -= 1
 		view.blackout = clampf((25 - transition) / 22.0, 0.0, 1.0)
@@ -161,6 +192,7 @@ func _physics_process(dt: float) -> void:
 			if room_index == tower.size() - 1:
 				ending = true
 				view.ending = true
+				pendulum = 0
 				view.coda_time = 0.0
 				sound.music.stop()
 			else:

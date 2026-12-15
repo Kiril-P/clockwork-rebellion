@@ -7,7 +7,7 @@ approved_by: Kiril
 
 # Bell collar in Dusk
 
-Kiril chose “Bell collar · 20 px, warm highlights” on 15 December 2026. This freezes the lead, the echo and the Dusk look for the eight rooms. A change to that choice would also affect saved memories, the figure behind the glass and the final reveal. Only Kiril can reopen it.
+Kiril chose “Bell collar · 20 px, warm highlights” on 15 December 2026. This freezes the lead, the echo and the Dusk look for the tower. A change to that choice would also affect saved memories, the figure behind the glass and the final reveal. Only Kiril can reopen it.
 
 - **Frame.** Fixed side camera at 320×180, 1280×720 default window, viewport stretch with aspect kept and integer scaling. Use nearest filtering and whole art pixels. Three simulation units map to one pixel. Keep full precision in the simulation.
 - **Scale.** The resting cat is 20 px high. A cell is 40×40 with feet at (20, 37). Platform masonry repeats every 10 px with separate end caps. Keep a single pixel grid for lettering, scenery, mechanisms and sprites.
@@ -17,6 +17,7 @@ Kiril chose “Bell collar · 20 px, warm highlights” on 15 December 2026. Thi
 - **Interface.** [Daniel Linssen’s m5x7](https://managore.itch.io/m5x7) at 16 px without smoothing. Top bar for room name, time left and echo slots. One changing prompt below the platforms. Dark pause panel with a single-pixel rule. Keep all instructions in the same face.
 - **Composition.** An enormous working dial between two windows. Keep the entire route readable in the room. No separate timing editor. Use the exact same cat for the player, stored helpers and the winder.
 - **Boundaries.** Kiril rejected the standalone dial on 14 December (“am very confused by whatever this is”) and inconsistent runners on 15 December (“the art isnt consistent at all with each other”, “its too AI!!”). Avoid different pixel sizes, generated animation sheets, soft outlines, a simulated ribbon over the sprite and enlarged replacement leads.
+- **[Opening and ending](decisions.md#the-same-clock--15-december-2026).** Kiril chose A on 15 December. Frame the clock with stone ledges and an open arch. Use m5x7 at 32 px for the gold title. The same view comes back with empty ledges when the tower falls silent.
 
 ## Godot reference frames
 

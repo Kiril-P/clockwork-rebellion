@@ -10,6 +10,7 @@ const LETTERS := preload("res://assets/art/m5x7.ttf")
 const GRID := 3
 const RING_SECONDS := 0.48
 const RETRY_SECONDS := 0.2
+const LAST_TICK := 2.1
 const P := Layout.PALETTE
 const MINT := P[15]
 const GOLD := P[11]
@@ -44,6 +45,7 @@ var chapter := 0
 var blackout := 0.0
 var trail: Array[Vector2] = []
 var prior_pos := Vector2.ZERO
+var opening := false
 var ending := false
 var coda_time := 0.0
 
@@ -51,7 +53,7 @@ var coda_time := 0.0
 func show_room(sim: ClockRun, index: int) -> void:
 	run = sim
 	chapter = index
-	axle = (ClockRun.HAND_AXLE / GRID).round() if run.room.clock_ride else Layout.AXLE
+	axle = (ClockRun.HAND_AXLE / GRID).round() if run.room.clock_ride and not opening else Layout.AXLE
 	entered = age
 	notice_for = 0.0
 	hint_level = 0
@@ -161,15 +163,26 @@ func _behind_glass() -> void:
 	if not memory or run.freed:
 		return
 	var i := run.memory_frame if run.room.rescue else memory.sample(run.frame_index())
+	_memory_shadow(memory, i, int(age * 60))
+
+
+func _memory_shadow(memory: Recording, i: int, tick: int) -> void:
 	var travel := memory.feet[i] - memory.feet[-1]
 	var foot := axle + Vector2(clampf(-15 + travel.x * 0.14, -16, 16), 15 + travel.y * 0.07)
 	var pose := memory.frames[i]
 	if i == memory.feet.size() - 1:
-		pose = signi(pose) * Recording.idle_pose(int(age * 60))
+		pose = signi(pose) * Recording.idle_pose(tick)
+	_shadow(foot, pose)
+
+
+func _shadow(foot: Vector2, pose: int) -> void:
 	var frame := _cell(absi(pose))
 	var tile := Vector2i(frame % Layout.COLUMNS, frame / Layout.COLUMNS)
 	draw_set_transform(offset + foot.round(), 0, Vector2(signi(pose), 1))
 	draw_texture_rect_region(SHADOW, Rect2i(-Layout.FEET, Layout.FRAME), Rect2i(tile * Layout.FRAME, Layout.FRAME))
+	if (opening or ending) and frame < 8:
+		draw_rect(Rect2(-2, -14, 2, 1), P[6])
+		draw_rect(Rect2(2, -14, 2, 1), MINT)
 	draw_set_transform(offset)
 
 
@@ -247,13 +260,18 @@ func _backdrop() -> void:
 	else:
 		_clock_hand(turn - PI / 2, 32, 1)
 	_bell_light()
+	_hub_and_gears(turn)
+
+
+func _hub_and_gears(turn: float) -> void:
 	draw_circle(axle, 5, P[1])
 	draw_circle(axle, 4, P[10])
 	draw_circle(axle, 3, P[8])
 	draw_circle(axle, 2, P[13])
 	draw_rect(Rect2(axle - Vector2.ONE, Vector2.ONE), P[12])
 	var spin := 0.0 if reduced else turn
-	for hub in [Vector2(1, 123), Vector2(258, 174), Vector2(292, 159)]:
+	var margin := Vector2(19, 13) if opening or ending else Vector2.ZERO
+	for hub in [Vector2(1, 123), Vector2(258, 174) + margin, Vector2(292, 159) + margin]:
 		draw_set_transform(offset + hub, spin if hub.x > 280 else -spin)
 		_hardware("wheel", Vector2(-19, -19))
 		draw_set_transform(offset)
@@ -512,16 +530,68 @@ func _hud() -> void:
 		_prompt("R  Retry    Backspace  Undo    H  Hint", WHITE)
 
 
+func _title() -> void:
+	const NAME := "CLOCKWORK REBELLION"
+	var width := roundi(letters.get_string_size(NAME, HORIZONTAL_ALIGNMENT_LEFT, -1, 32).x)
+	var at := Vector2(160 - width / 2, 142)
+	for d in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2(0, 3)]:
+		draw_string(letters, at + d, NAME, HORIZONTAL_ALIGNMENT_LEFT, -1, 32, P[0])
+	draw_string(letters, at + Vector2(0, 2), NAME, HORIZONTAL_ALIGNMENT_LEFT, -1, 32, P[8])
+	draw_string(letters, at, NAME, HORIZONTAL_ALIGNMENT_LEFT, -1, 32, GOLD)
+
+
+func _opening_shadow(tick: int) -> void:
+	# Two steps across the dial, then a pause to look back at the cat.
+	var phase := tick % 240
+	var direction := -1 if phase < 120 else 1
+	var walk := clampi(phase % 120 - 42, 0, 50)
+	var x := 160 + direction * (walk * 0.6 - 15)
+	var pose := 9 + (walk / 3) % 10 if walk > 0 and walk < 50 else Recording.idle_pose(tick)
+	_shadow(Vector2(x, 79), direction * pose)
+
+
+func _tower_card() -> void:
+	# The room and its ten-second recording stay still behind the title.
+	var elapsed := age if opening else maxf(0.0, coda_time - LAST_TICK)
+	var tick := 0 if reduced else int(elapsed * 60)
+	var turn := TAU * (tick + 390) / Recording.LENGTH
+	draw_texture(scenery, Vector2.ZERO)
+	if opening:
+		_opening_shadow(tick)
+	elif coda_time >= LAST_TICK:
+		var memory := run.winder
+		var frame := memory.feet.size() - 1 if reduced else memory.sample(tick)
+		_memory_shadow(memory, frame, tick)
+	_clock_hand(turn / 12.0 - 2.66, 22, 2)
+	_clock_hand(turn - PI / 2, 32, 1)
+	_hub_and_gears(turn)
+	_stone(Vector3(-12, 312, 258))
+	_stone(Vector3(723, 312, 252))
+	_hardware("ivy", Vector2(56, 109))
+	_hardware("ivy", Vector2(245, 109))
+	_hardware("open", Vector2(252, 63))
+	if opening:
+		_actor(Vector2(205, 312), Recording.idle_pose(tick), false, false)
+		_title()
+		var prompt := "Enter the tower" if chapter == 0 else "Continue   " + run.room.title
+		_label("SPACE or click   " + prompt, 160, 165, WHITE)
+	elif coda_time < LAST_TICK:
+		_label("You both left.", 160, 142, GOLD)
+	else:
+		_label("You both left. The clock kept ticking.", 160, 142, MINT)
+		_label("SPACE or click   Play again", 160, 165, WHITE)
+
+
 func _end_card() -> void:
 	draw_rect(Rect2(Vector2.ZERO, Layout.SCREEN), P[0])
-	if coda_time > 0.7:
-		_label("CLOCKWORK REBELLION", 160, 81, GOLD)
-	if coda_time > 2.1:
-		var line := "Behind the glass, a fourth bell."
-		if run.room.rescue:
-			line = "You both left. The clock kept ticking."
-		elif run.room.lower_runway:
-			line = "You caught yourself."
+	if coda_time < 0.7:
+		return
+	if run.room.rescue:
+		_tower_card()
+		return
+	_label("CLOCKWORK REBELLION", 160, 81, GOLD)
+	if coda_time >= LAST_TICK:
+		var line := "You caught yourself." if run.room.lower_runway else "Behind the glass, a fourth bell."
 		_label(line, 160, 101, MINT)
 		_label("SPACE   Play again", 160, 158, WHITE)
 
@@ -567,6 +637,9 @@ func _draw_snap() -> void:
 func _draw() -> void:
 	if not run:
 		return
+	if opening:
+		_tower_card()
+		return
 	if ending:
 		_end_card()
 		return
@@ -599,7 +672,7 @@ func _draw() -> void:
 		_actor(run.pos, pose, false, run.contacts != 0)
 	draw_set_transform(Vector2.ZERO)
 	draw_rect(Rect2(0, 166, 320, 14), P[0])
-	if stopped:
+	if stopped and not run.finished:
 		_header()
 		draw_rect(Rect2(38, 48, 244, 82), P[3])
 		draw_rect(Rect2(39, 49, 242, 80), P[0])
