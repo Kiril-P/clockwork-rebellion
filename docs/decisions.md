@@ -8,6 +8,10 @@
 - “try out different things and we can playtest and try and zoom in on 1.” The separate dial exercise was confusing. Keep the runner and the effect of every action visible in one room.
 - “Push it closer to #5 with a larger runner and flowing scarf.” The larger silhouette still matters. The first runner and both later scarf designs were rejected.
 
+## Chosen look · 15 December 2026
+
+**Bell collar in Dusk.** Kiril chose the 20 px tower cat with warm highlights for all eight rooms. The ears, paws, red collar, cyan echoes and the identity of the figure behind the glass belong to the same cat. [Style lock and three approved Godot frames](STYLE_LOCK.md).
+
 ## Pixel workshop · 15 December 2026
 
 Kiril rejected the previous study as “too AI”. Test a consistent room before applying anything to the campaign.
@@ -25,7 +29,7 @@ Kiril rejected the previous study as “too AI”. Test a consistent room before
 
 ### Play the same jump
 
-Kiril picked the tower cat in Dusk for further work. Keep the original cream muzzle, amber brows, upright stance, four-paw sprint and moving tail. The larger versions use the same feet and clock timing. Compare them against the original before settling the campaign art.
+The study kept the cream muzzle, amber brows, upright stance, four-paw sprint and moving tail. The larger versions use the same feet and clock timing. The 20 px Bell collar won the comparison.
 
 Open [A pair of hands](../tests/runner_study/compare.tscn) in Godot 4.7.2 and press F6. Tab changes the live cat and its recordings together, even in midair. B changes the backdrop. The study keeps progress in memory.
 
