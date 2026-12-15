@@ -95,6 +95,8 @@ func effect(name: String) -> void:
 		rewind_path = run.history[-1]
 	elif name == "fall" and not run.recording.feet.is_empty():
 		rewind_path = run.recording
+		if run.room.stack_ride and not run.door_open and not run.history.is_empty():
+			flash("Get on before they jump." if run.history.size() == 2 else "Let the runner pass under you.")
 	if rewind_path:
 		# Skip time spent waiting on the switch in the flashback only.
 		var feet := rewind_path.feet
@@ -375,6 +377,30 @@ func _circuit(index: int, pad: Vector2, door: Vector2, powered: bool) -> void:
 	draw_rect(Rect2(socket - Vector2(1, 1), Vector2(3, 3)), P[15] if powered else P[1])
 
 
+func _spring() -> void:
+	var pad := (run.room.bell_zone.get_center() / GRID).round()
+	var edge := (Vector2(run.room.stone[2].x, run.room.stone[2].y) / GRID).round()
+	var elbow := edge.x - 16
+	var wire := PackedVector2Array([
+		pad, pad + Vector2(0, 7), Vector2(elbow, pad.y + 7),
+		Vector2(elbow, edge.y + 5), edge + Vector2(0, 5)
+	])
+	draw_polyline(wire, P[0], 3.0)
+	draw_polyline(wire, MINT if run.door_open else P[8], 1.0)
+	_hardware("switch", pad - Vector2(10, 4 if run.door_open else 6))
+	if run.door_open:
+		draw_rect(Rect2(pad - Vector2(9, 2), Vector2(18, 3)), P[14])
+		draw_rect(Rect2(pad - Vector2(9, 2), Vector2(18, 1)), MINT)
+	for i in 3:
+		var lamp := edge - Vector2(5, 6 + i * 7)
+		var lit := run.door_open or i < run.history.size()
+		var aboard := i == run.history.size() and (run.riding_stack() or run.strikes > 0)
+		draw_circle(lamp, 3, P[0])
+		draw_circle(lamp, 2, MINT if lit else GOLD if aboard else P[8])
+		if lit or aboard:
+			draw_rect(Rect2(lamp - Vector2.ONE, Vector2.ONE), WHITE)
+
+
 func _machines() -> void:
 	var door := (run.room.exit / GRID).round()
 	if run.room.rescue and not run.freed:
@@ -400,8 +426,13 @@ func _machines() -> void:
 		for edge in [left, left + Vector2(width, 0)]:
 			draw_rect(Rect2(edge - Vector2(1, 3), Vector2(3, 4)), P[8])
 			draw_rect(Rect2(edge - Vector2(0, 3), Vector2(1, 3)), GOLD)
-	_hardware("ivy", Vector2(10, 89))
-	_hardware("ivy", Vector2(300, 133))
+	if run.room.stack_ride:
+		_spring()
+		_hardware("ivy", Vector2(20, 110))
+		_hardware("ivy", Vector2(271, 69))
+	else:
+		_hardware("ivy", Vector2(10, 89))
+		_hardware("ivy", Vector2(300, 133))
 	_hardware("open" if run.door_open else "closed", door - Vector2(16, 41))
 	for i in run.room.plates.size():
 		var pad := (run.room.plates[i] / GRID).round()
@@ -481,6 +512,20 @@ func next_hint() -> void:
 	notice_for = 0
 
 
+func _spring_prompt() -> void:
+	if run.door_open and run.frame_index() >= run.history[0].feet.size() - 1:
+		if run.riding_stack():
+			_prompt("SPACE  Leap right", GOLD)
+	elif run.riding_stack():
+		_prompt("Hold on.", GOLD)
+	elif run.history.is_empty():
+		_prompt("Run right. Jump from gold.    H  Hint", GOLD)
+	elif run.history.size() == 1:
+		_prompt("Land on the runner.    H  Hint", MINT)
+	else:
+		_prompt("Ride both echoes to the spring.    H  Hint", MINT)
+
+
 func _hud() -> void:
 	_header()
 	if notice_for > 0.0:
@@ -488,6 +533,8 @@ func _hud() -> void:
 	elif hint_level > 0:
 		var action := "H  More" if hint_level < run.room.hints.size() else "H  Hide"
 		_prompt(run.room.hints[hint_level - 1] + "    " + action, WHITE)
+	elif run.room.stack_ride:
+		_spring_prompt()
 	elif run.room.rescue:
 		if run.freed:
 			_prompt("The door is open.", GOLD)
@@ -592,6 +639,8 @@ func _end_card() -> void:
 	_label("CLOCKWORK REBELLION", 160, 81, GOLD)
 	if coda_time >= LAST_TICK:
 		var line := "You caught yourself." if run.room.lower_runway else "Behind the glass, a fourth bell."
+		if run.room.stack_ride:
+			line = "Three cats. One jump."
 		_label(line, 160, 101, MINT)
 		_label("SPACE   Play again", 160, 158, WHITE)
 
@@ -613,8 +662,13 @@ func _echoes() -> void:
 	for echo in run.history:
 		# While the hand waits, show where the last toll caught each cat.
 		var sample_tick := tick if run.active else echo.feet.size() + int(age * 60)
+		# In Three High you need to see who is about to run underneath you.
+		var ready := run.room.stack_ride and not run.active and not handing_off
+		if ready:
+			sample_tick = 0
 		var i := echo.sample(sample_tick)
-		_actor(echo.feet[i], echo.pose(sample_tick), true, echo.switches[i] != 0)
+		var pose := Recording.idle_pose(int(age * 60)) if ready else echo.pose(sample_tick)
+		_actor(run.echo_feet(echo, sample_tick), pose, true, echo.switches[i] != 0)
 		if run.room.solid_echoes and run.can_ride(echo, sample_tick):
 			_cap(run.echo_top(echo, sample_tick) / GRID, ClockRun.ECHO_WIDTH)
 
@@ -663,7 +717,7 @@ func _draw() -> void:
 			var spark := ((memory.feet[j] - Vector2(0, 18)) / GRID).round()
 			draw_rect(Rect2(spark, Vector2.ONE), GOLD)
 		var back := memory.feet[i]
-		if handing_off and run.room.lower_runway:
+		if handing_off and (run.room.lower_runway or run.room.stack_ride):
 			back = back.lerp(run.pos, 1.0 - smoothstep(0.0, 0.4, resonance))
 		_actor(back, memory.frames[i], false, memory.switches[i] != 0)
 	else:

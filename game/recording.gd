@@ -7,6 +7,8 @@ const LENGTH := 600
 const LAND := 27
 const BLINK := 30
 
+# The spring replays the takeoff at the same instant on each lap.
+var takeoff := -1
 var feet := PackedVector2Array()
 var frames := PackedInt32Array()
 var switches := PackedByteArray()

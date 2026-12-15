@@ -77,11 +77,14 @@ func reset_lap() -> void:
 	# Record on the lower runway. Its echo will catch the next cat
 	# jumping from the balcony above the same starting point.
 	floor_index = room.jump_floor if room.catch_jump and history.is_empty() else 0
+	if room.stack_ride and history.size() == 1:
+		floor_index = room.jump_floor
+		pos.x = room.middle_start_x
 	if floor_index > 0:
 		pos.y = room.stone[floor_index].y
 	velocity = Vector2.ZERO
-	facing = -1
-	live_pose = -1
+	facing = 1 if room.stack_ride else -1
+	live_pose = facing
 	time = 0
 	active = false
 	finished = false
@@ -94,7 +97,7 @@ func reset_lap() -> void:
 	ride_axis = 0.0
 	contacts = 0
 	powered = 0
-	door_open = room.door_mask == 0
+	door_open = room.door_mask == 0 and not room.stack_ride
 	coyote = 0
 	last_ground = pos
 	jump_buffer = 0
@@ -126,6 +129,8 @@ func bell_count() -> int:
 
 
 func _bell_trigger(jumped: bool) -> bool:
+	if room.stack_ride and not history.is_empty():
+		return riding_stack() and frame_index() >= history[0].takeoff
 	if room.catch_jump:
 		# Only a takeoff from the strip counts, including a late jump
 		# just after stepping over its edge.
@@ -152,13 +157,18 @@ func _ring_bells(jumped: bool) -> void:
 		strikes = 0
 		return
 	if strikes > 0:
-		if room.catch_jump or (room.lift.z > 0 and strikes == 2):
+		if room.stack_ride and not history.is_empty():
+			if time < history[0].feet.size():
+				return
+		elif room.catch_jump or (room.lift.z > 0 and strikes == 2):
 			if velocity.y < 0:
 				return
 		elif time - struck_at < BEAT:
 			return
 	struck_at = time
 	strikes += 1
+	if room.stack_ride and history.is_empty() and strikes == 1:
+		recording.takeoff = frame_index()
 	if room.lift.z > 0 and strikes == 2:
 		# The descending weight kicks the live cat off its plate. On the
 		# next lap the recorded jump releases the rider's lift.
@@ -194,10 +204,26 @@ func hand_at(tick: int) -> Vector2:
 	return HAND_AXLE + Vector2.UP.rotated(TAU * tick / Recording.LENGTH) * HAND_RADIUS
 
 
+func riding_stack() -> bool:
+	return not history.is_empty() and floor_index == room.stone.size() + history.size() - 1
+
+
+func echo_feet(echo: Recording, tick: int) -> Vector2:
+	var feet := echo.feet[echo.sample(tick)]
+	if not room.stack_ride or not door_open:
+		return feet
+	# Both backs follow the same spring stroke. Even a short first jump
+	# gets the stack close enough to leap to the far landing.
+	var base := history[0]
+	var progress := smoothstep(base.takeoff, base.feet.size() - 1, tick)
+	var reach := maxf(0, room.stone[2].x - 150.0 - base.feet[-1].x)
+	return feet + Vector2(reach, -12) * progress
+
+
 func echo_top(echo: Recording, tick: int) -> Vector2:
 	var i := echo.sample(tick)
 	var height := ECHO_HEIGHT + (PLATE_HEIGHT if echo.switches[i] else 0.0)
-	return echo.feet[i] - Vector2(0, height)
+	return echo_feet(echo, tick) - Vector2(0, height)
 
 
 func can_ride(echo: Recording, tick: int) -> bool:
@@ -251,6 +277,10 @@ func _carry() -> float:
 
 
 func _missed_catch() -> bool:
+	# Ride through the whole jump to record the middle cat. Once the
+	# spring fires, the top rider can leave at any point.
+	if room.stack_ride and not history.is_empty() and not door_open:
+		return time >= history[0].takeoff and not riding_stack()
 	return room.lower_runway and not history.is_empty() and floor_index == room.jump_floor
 
 
@@ -294,6 +324,10 @@ func _move(axis: float, jump: bool, held: bool, carried_x: float) -> bool:
 	if dx * carried_x > 0.0:
 		dx = move_toward(dx, 0.0, absf(carried_x))
 	pos += Vector2(dx, velocity.y * DT)
+	if room.stack_ride and riding_stack() and axis == 0:
+		# Settle near the centre instead of stacking two edge contacts.
+		var cap := surfaces[floor_index]
+		pos.x = move_toward(pos.x, cap.x + cap.z / 2, 4.0)
 	pos.x = clampf(pos.x, 25.0, 935.0)
 	var was_airborne := floor_index == -1
 	floor_index = -1
@@ -313,7 +347,7 @@ func _move(axis: float, jump: bool, held: bool, carried_x: float) -> bool:
 				floor_index = i
 				pos.y = ledge.y
 		if floor_index >= 0 and not _missed_catch():
-			if was_airborne and room.catch_jump and floor_index == room.stone.size():
+			if was_airborne and room.catch_jump and riding_stack():
 				ride_axis = axis
 				if room.lower_runway:
 					cue.emit("high")
@@ -415,6 +449,12 @@ func advance(axis: float, jump: bool, held: bool) -> void:
 			elif room.rescue or (contacts & bit) == 0:
 				cue.emit("low" if i == 0 else "high")
 	var unlocked := _free_winder() if room.rescue else (powered & room.door_mask) == room.door_mask
+	if room.stack_ride:
+		unlocked = door_open or (history.size() == 2 and riding_stack() and time == history[0].takeoff)
+		if unlocked and not door_open:
+			cue.emit("spring")
+		elif unlocked and time == history[0].feet.size() - 1 and riding_stack():
+			cue.emit("high")
 	if door_open != unlocked:
 		cue.emit("open" if unlocked else "close")
 	door_open = unlocked

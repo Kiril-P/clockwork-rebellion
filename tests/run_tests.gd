@@ -21,6 +21,7 @@ func _ready() -> void:
 		"returning_hand": returning_hand,
 		"midair_rescue": midair_rescue,
 		"rising_catch": rising_catch,
+		"three_high": three_high,
 		"old_checkpoints": old_checkpoints,
 		"rescue": rescue,
 		"recovery": recovery,
@@ -161,7 +162,7 @@ func short_stop() -> void:
 
 
 func late_hand() -> void:
-	sim = ClockRun.new(Chamber.tower()[6])
+	sim = ClockRun.new(Chamber.tower()[7])
 	travel(833)
 	wait_frames(60)
 	travel(480)
@@ -244,7 +245,7 @@ func parked_ladder() -> void:
 
 
 func clock_ride() -> void:
-	sim = ClockRun.new(Chamber.tower()[6])
+	sim = ClockRun.new(Chamber.tower()[7])
 	travel(833)
 	wait_frames(60)
 	travel(495)
@@ -325,18 +326,60 @@ func rising_catch() -> void:
 	check(sim.floor_index == sim.room.stone.size(), "Catch the rider as the echo leaves the runway")
 
 
+func three_high() -> void:
+	sim = ClockRun.new(Chamber.tower()[6])
+	for i in 115:
+		sim.advance(1, i == 72, false)
+		if not sim.active:
+			break
+	check(sim.history.size() == 1 and not sim.door_open, "A short running jump winds the spring")
+	for i in 90:
+		sim.advance(0, i == 0 or i == 78, false)
+		if not sim.active:
+			break
+	check(not sim.active and sim.history.size() == 1, "Stepping off mid-rise loses only the rider")
+
+	sim.advance(0, true, false)
+	wait_frames(110)
+	check(sim.history.size() == 2 and sim.pos == sim.room.start, "The echo must carry the middle cat")
+	var cues: Array[String] = []
+	sim.cue.connect(func(key: String) -> void: cues.append(key))
+	for i in 90:
+		sim.advance(1, false, false)
+		if not sim.active:
+			break
+	check(not sim.active and not cues.has("open"), "Two riders alone cannot open the door")
+	check(sim.history.size() == 2 and sim.pos == sim.room.start, "A miss keeps both helpers")
+
+	for i in 115:
+		sim.advance(1, i == 20, false)
+		if i == 68:
+			check(sim.floor_index == 4 and not sim.door_open, "Three riders must still reach the pad")
+	check(sim.door_open and cues.count("open") == 1, "The full stack fires the spring once")
+	check(sim.pos.y < sim.room.exit.y, "Both cats carry the rider above the far ledge")
+	travel(843, true)
+	check(sim.finished, "The player can leave the moving stack and reach the arch")
+	sim.retry()
+	check(not sim.door_open and sim.history.size() == 2, "Retry resets the spring but keeps the ride")
+	sim.undo()
+	check(sim.history.size() == 1 and sim.floor_index == 1, "Undo brings the middle rider back")
+
+
 func old_checkpoints() -> void:
 	var tower := Chamber.tower()
 	sim = ClockRun.new(tower[0])
 	var path := "user://old-tower-%d.sav" % OS.get_process_id()
 	var titles := ["The echo ladder", "The long hand", "The last chime", "The winder"]
-	for i in titles.size():
-		var file := FileAccess.open(path, FileAccess.WRITE)
-		file.store_var({"version": 1, "room": i + 4, "quiet": true})
-		file.close()
-		var restored := Keepsake.new()
-		restored.load_from(path, tower)
-		check(tower[restored.next_room].title == titles[i] and restored.quiet, "Resume " + titles[i])
+	for version in [1, 2]:
+		if version == 2:
+			titles.insert(1, "Rescue")
+		for i in titles.size():
+			var file := FileAccess.open(path, FileAccess.WRITE)
+			file.store_var({"version": version, "room": i + 4, "quiet": true})
+			file.close()
+			var restored := Keepsake.new()
+			restored.load_from(path, tower)
+			check(tower[restored.next_room].title == titles[i] and restored.quiet, "Resume " + titles[i])
 	DirAccess.remove_absolute(path)
 
 

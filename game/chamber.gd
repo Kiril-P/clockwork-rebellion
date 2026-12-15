@@ -20,8 +20,12 @@ var catch_jump: bool:
 		return jump_floor >= 0
 var lower_runway: bool:
 	get:
-		return jump_floor > 0
+		return jump_floor > 0 and not stack_ride
 var solid_echoes := false
+var middle_start_x := 0.0
+var stack_ride: bool:
+	get:
+		return middle_start_x > 0.0
 var clock_ride := false
 var hand_waits := false
 var rescue := false
@@ -54,6 +58,25 @@ static func rescue_ride() -> Chamber:
 	gap.hints.append("Run right. Jump from the lower gold strip.")
 	gap.hints.append("Leap from the edge, then off your echo.")
 	return gap
+
+
+static func three_high() -> Chamber:
+	var spring := Chamber.new(
+		"Three high",
+		Vector2(84, 321),
+		Vector2(843, 195),
+		[Vector3(-12, 321, 234), Vector3(-18, 462, 654), Vector3(747, 195, 252)],
+		[],
+		"Only three cats can trip the spring."
+	)
+	spring.solid_echoes = true
+	spring.middle_start_x = 237
+	spring.jump_floor = 1
+	spring.bells = [2, 2]
+	spring.bell_zone = Rect2(426, 462, 72, 1)
+	spring.hints.append("Jump straight up. Let the runner catch you.")
+	spring.hints.append("Run off the balcony with a jump. Ride both up.")
+	return spring
 
 
 static func tower(three_bells := false) -> Array[Chamber]:
@@ -156,4 +179,4 @@ static func tower(three_bells := false) -> Array[Chamber]:
 	return_room.bells = []
 	if three_bells:
 		return [weight, spire, chime]
-	return [entrance, weight, duet, shoulder, spire, rescue_ride(), minute, chime, return_room]
+	return [entrance, weight, duet, shoulder, spire, rescue_ride(), three_high(), minute, chime, return_room]

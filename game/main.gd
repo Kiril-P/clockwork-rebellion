@@ -1,6 +1,6 @@
 extends Node2D
 
-enum Route { STORY, THREE_BELLS, RESCUE }
+enum Route { STORY, THREE_BELLS, RESCUE, THREE_HIGH }
 
 @export var route := Route.STORY
 
@@ -21,11 +21,14 @@ var last_direction := 0
 
 func _ready() -> void:
 	add_to_group("kit_sim")
-	Kit.sim_version = 8
+	Kit.sim_version = 9
 	view = TowerView.new()
 	add_child(sound)
 	add_child(view)
-	if route == Route.RESCUE:
+	if route == Route.THREE_HIGH:
+		tower = [Chamber.three_high()]
+		file = Kit.user_root.path_join("three-high.sav")
+	elif route == Route.RESCUE:
 		tower = [Chamber.rescue_ride()]
 		file = Kit.user_root.path_join("rescue.sav")
 	else:
@@ -93,7 +96,7 @@ func wait_for_input() -> void:
 func kit_checksum() -> int:
 	return hash([
 		room_index, view.opening, ending, run.time, run.pos, run.velocity, run.powered,
-		run.lift_y, run.history.size(), run.strikes, run.struck_at
+		run.lift_y, run.history.size(), run.strikes, run.struck_at, run.floor_index, run.door_open
 	])
 
 
