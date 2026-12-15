@@ -1,6 +1,14 @@
 # Clockwork Rebellion · 0.2.0
 
-Play as [Bell collar in Dusk](STYLE_LOCK.md) in all nine rooms. Open `project.godot` in Godot 4.7.2 and press F5. The clock starts on your first move. Wait on the left switch for two bells, then jump right on the next lap. [Controls and checks](../README.md) · [Playthrough with spoilers](design.md).
+Play as [Bell collar in Dusk](STYLE_LOCK.md) in all nine rooms. Open `project.godot` in Godot 4.7.2 and press F5. Press Space or click to enter or continue. The clock starts on your first move. Wait on the left switch for two bells, then jump right on the next lap. [Controls and checks](../README.md) · [Playthrough with spoilers](design.md).
+
+## Browser and Mac playtest · 15 December 2026
+
+The opening and ending now share the same clock. Press H for up to three clues in every room. An old story save resumes at the named room. The two practice scenes still start directly.
+
+The 21 checks passed on Godot 4.7.2 on macOS. A scripted keyboard run played the nine rooms in a local browser embed, then restarted. A save from before the title screen resumed at The Winder. The Web ZIP puts `index.html` at its root. The local Mac app uses ad hoc signing. See the [build instructions](../README.md#run-checks-and-export).
+
+For a blind playtest, watch where the player first reaches for H and whether they change the upper jump after missing the catch in Rescue.
 
 ## Controls · 15 December 2026
 
@@ -27,8 +35,6 @@ Both a running jump and a vertical jump worked in the ladder room. Holding a dir
 The 20 px cat, cyan helpers and figure inside the glass share an animation grid. The game saves the first successful helper’s movements, including facing, landings and blinks.
 
 Seven reference poses matched the chosen study exactly in the art pass. The original 49 campaign frames and 88 jump frames used only the 16 tower colours.
-
-Use the source project for this playtest. Previous standalone Mac and Web exports predate Rescue.
 
 ## Art workshop
 
