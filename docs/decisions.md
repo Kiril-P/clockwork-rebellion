@@ -6,30 +6,34 @@
 - “i love the puzzle aspect.” Keep the test of skill in working out the solution. A steady tick should make you want another revolution.
 - “Eerie mystery. You discover who has been winding the clock from inside.”
 - “try out different things and we can playtest and try and zoom in on 1.” The separate dial exercise was confusing. Keep the runner and the effect of every action visible in one room.
-- “Push it closer to #5 with a larger runner and flowing scarf.” Keep the deep gold hood, two bright eyes and a trailing scarf on both the live runner and the cyan echoes.
+- “Push it closer to #5 with a larger runner and flowing scarf.” The larger silhouette still matters. The first runner and both later scarf designs were rejected.
 
-## Art review · 15 December 2026
+## Character casting · 15 December 2026
 
-Kiril rejected the first playtest’s inconsistent art and the runner and scarf. The 3.2× sprite, separate vector ribbon and fine painted stone use competing pixel sizes. Both studies below use the same jump in *A pair of hands*. The campaign awaits a pick.
+Kiril rejected both hooded runners. Choose the character from a playable scene before styling the other rooms.
 
-| A · Courier | B · Warden |
-| --- | --- |
-| 640×360. Low sprint, raised knee, amber glass. | 480×270. Upright run, pleated cloak, moonlit glass. |
+1. Read the pose at game size like the 96px ONE MORE HIT lead. Check Goblin Payday for the silhouette at a distance.
+2. Start from complete hand-animated characters. Keep the original faces, head proportions and outlines.
+3. Check [Clembod’s movement](https://clembod.itch.io/warrior-free-animation-set), [Akoro’s bird](https://akoro.itch.io/pixel-bird-animated-free-size64x64) and [the Critters mouse](https://foozlecc.itch.io/realm-of-critters-mouse-warrior) in motion. Compare [the inventor](https://ilikepixel.itch.io/free-use-of-engineer-adventurer-continuous-update) and [the apprentice](https://ypalmer.itch.io/adventurer-girl-pixel-art-spritesheet) at the same scale.
+4. Let the original hair, ears, plumage or clothing carry the motion. Retire the separate ribbon and face overlays.
+5. Give each lead a job inside a clock tower.
+6. Hold the chamber, clock light, camera and interface fixed in *A pair of hands*.
+7. Render at 800×450 so the crest clears the stonework above the spawn. Use whole pixels and nearest filtering. Anchor feet to the same contact line.
+8. Use brass, warm cream and russet for living figures. Keep the same pose and contours in the cyan echoes.
+9. Compare the reversal, the instant the feet lift and the landing in the same recorded jump.
+10. Drop any option that only reads in a close-up. Choose from actual Godot frames before committing a campaign look.
 
-![A and B in motion, with the same inputs](runner-study.gif)
+![The same turn and jump, from left to right — Chime, Brass, Nell](runner-study.gif)
 
-Open [the study scene](../tests/runner_study/compare.tscn) in Godot and press F6, or open the standalone Mac study. Tab changes the look in place, even mid-jump. E saves an echo for the lap. The study keeps progress in memory.
+| Runner | What to watch for | Animation source |
+| --- | --- | --- |
+| A · Chime | A cuckoo out of its clock. At rest, Chime opens its beak on alternate tocks. Its crest and wings fold into the fall. | [Pixel Bird by Akoro](https://akoro.itch.io/pixel-bird-animated-free-size64x64) |
+| B · Brass | A mechanic in a rust-red jacket. Goggles and ears lift as he falls. His boots compress when he hits a plate. | [Engineer Adventurer by HELLOJACK](https://ilikepixel.itch.io/free-use-of-engineer-adventurer-continuous-update) |
+| C · Nell | A clockmaker’s apprentice. She blinks at rest. Her ponytail and bent knee give the leap a different profile from the run. | [Adventurer Girl by YPalmer](https://ypalmer.itch.io/adventurer-girl-pixel-art-spritesheet) |
 
-1. Courier adapts the run from [STAEL’s Adventurer Hero](https://stael-l.itch.io/adventurer-hero) and boots from [AU_pixel’s HEROES99](https://au-pixel.itch.io/heroes99-demochar).
-2. Warden adapts the cloak and movement from [Oliveira’s Dark Hooded Warrior](https://oliveiramiro2.itch.io/dark-hooded-warrior-pixel-art-player-character-free-2d-sprite).
-3. Start with the #5 silhouette. Give the hood a clean contour and keep the face in shadow.
-4. Anchor cloth at the collar, with shaded folds, a forked end and visible follow-through.
-5. Keep the hero and echoes on the same poses. Compare against ONE MORE HIT’s bold silhouette.
-6. Rasterize the entire room to a single native grid per option. Use nearest scaling on the final scene.
-7. Cluster the stone in indigo and push the tower back like Little Necromancer.
-8. Keep brass below hero gold in brightness. Use cyan for the replay and its circuit.
-9. Match dark silhouette edges, top-left light and a shared palette across every object. Avoid a gridded substitute face or a drawn-on stripe.
-10. Inspect identical side-view play at rest, sprint, turn, jump and landing with one consistent HUD. Wait for Kiril to choose the runner and clock glass before applying the look to the campaign.
+Open [the study](../tests/runner_study/compare.tscn) in Godot 4.7.2 and press F6. Tab changes the live character and all recordings in place. Move with A and D, jump with Space and use E on a switch to leave a recording. The study keeps the campaign save separate.
+
+Each sheet pairs the adapted character with a cyan copy of every pose. The artists’ movement is preserved. Colours, outlines, size, timing and contact points are adapted for the tower. These packs belong to their creators. Use the linked pages for the original downloads and terms.
 
 ## First playtest · Superseded
 

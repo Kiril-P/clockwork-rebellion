@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://djhwfj5xfjl1f"
-path="res://.godot/imported/glacier.png-5da0b4412c85ef513223e4099c724cfa.ctex"
+uid="uid://danfsw3u18db"
+path="res://.godot/imported/girl.png-383338a61edc5389217a5ddd11d45adc.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://tests/runner_study/art/glacier.png"
-dest_files=["res://.godot/imported/glacier.png-5da0b4412c85ef513223e4099c724cfa.ctex"]
+source_file="res://tests/runner_study/art/girl.png"
+dest_files=["res://.godot/imported/girl.png-383338a61edc5389217a5ddd11d45adc.ctex"]
 
 [params]
 

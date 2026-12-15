@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ijf6shjc5356"
-path="res://.godot/imported/warden.png-c91f2206f257c6ea44bbe2e00e7580a9.ctex"
+uid="uid://d3g0r584hvn0d"
+path="res://.godot/imported/smith.png-a8f5105db2dcebea74140c2a2119d69e.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://tests/runner_study/art/warden.png"
-dest_files=["res://.godot/imported/warden.png-c91f2206f257c6ea44bbe2e00e7580a9.ctex"]
+source_file="res://tests/runner_study/art/smith.png"
+dest_files=["res://.godot/imported/smith.png-a8f5105db2dcebea74140c2a2119d69e.ctex"]
 
 [params]
 

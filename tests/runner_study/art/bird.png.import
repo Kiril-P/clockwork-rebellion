@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cst3al1utldy5"
-path="res://.godot/imported/courier_echo.png-bc6b7b7e15f8bb71419259bca4d5dcb2.ctex"
+uid="uid://dinjli73fkpwn"
+path="res://.godot/imported/bird.png-e52fb468cd6d933018593be1411af478.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://tests/runner_study/art/courier_echo.png"
-dest_files=["res://.godot/imported/courier_echo.png-bc6b7b7e15f8bb71419259bca4d5dcb2.ctex"]
+source_file="res://tests/runner_study/art/bird.png"
+dest_files=["res://.godot/imported/bird.png-e52fb468cd6d933018593be1411af478.ctex"]
 
 [params]
 

@@ -7,22 +7,25 @@ const DUET := 2
 class StudyRun:
 	extends ClockRun
 
+	# Store progress through the action so switching artists can also switch
+	# all existing echoes, even when their drawings have different counts.
 	func _animate_step(distance: float) -> void:
+		var previous := absi(live_pose)
 		if floor_index == -1:
-			live_pose = 20 if velocity.y < -530 else 21
-			if velocity.y >= 340:
-				live_pose = 25
-			elif velocity.y >= 170:
-				live_pose = 23
-			elif velocity.y >= -100:
-				live_pose = 22
+			var progress := inverse_lerp(-JUMP, JUMP, velocity.y)
+			live_pose = Preview.AIR + clampi(int(progress * 100), 0, 99)
+		elif previous >= Preview.AIR and previous < Preview.LAND:
+			live_pose = Preview.LAND
+		elif previous >= Preview.LAND and previous < Preview.LAND + 5:
+			live_pose = previous + 1
 		elif absf(velocity.x) > 1:
+			var old_step := int(stride / Preview.STEP)
 			stride += distance
-			live_pose = 9 + int(stride / 14) % 8
-			if int(stride / 56) != int((stride - distance) / 56):
+			live_pose = Preview.RUN + int(stride) % (2 * Preview.STEP)
+			if int(stride / Preview.STEP) != old_step:
 				cue.emit("step")
 		else:
-			live_pose = 1 + (time / 9) % 8
+			live_pose = 1 + time
 		live_pose *= facing
 
 
@@ -34,7 +37,8 @@ func _ready() -> void:
 	sound.settings = save
 	get_window().content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
 	enter(DUET)
-	(view as Preview).change_runner(false)
+	(view as Preview).change_runner(0)
+	view.flash("%s    ·    Tab  change runner" % Preview.CAST[0].name, 3.0)
 
 
 func enter(_index: int) -> void:
@@ -50,6 +54,7 @@ func checkpoint() -> void:
 func _unhandled_key_input(event: InputEvent) -> void:
 	if event.pressed and not event.echo and event.keycode == KEY_TAB:
 		var preview := view as Preview
-		preview.change_runner(not preview.mantle)
+		preview.change_runner((preview.runner + 1) % Preview.CAST.size())
+		preview.flash(preview.actor.name, 1.0)
 	else:
 		super._unhandled_key_input(event)
