@@ -38,7 +38,7 @@ func _ready() -> void:
 	get_window().content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
 	enter(DUET)
 	(view as Preview).change_runner(0)
-	view.flash("TAB   Runner     B   Backdrop     H   Hint", 3.0)
+	view.flash("TAB   Cat     B   Backdrop     H   Hint", 3.0)
 
 
 func enter(_index: int) -> void:

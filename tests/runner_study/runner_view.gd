@@ -14,25 +14,36 @@ const AIR := 2000
 const LAND := 3000
 const P := Layout.PALETTE
 
-# The cast shares an input timeline. Each actor has its own drawings.
+# All four versions share the same action timings and feet.
+const SOFT_LANDING := [26, 26, 27]
+const SHORT_LANDING := [19, 18, 0]
 const CAST := [
 	{
-		"name": "Apprentice",
-		"sheet": preload("res://tests/runner_study/art/apprentice.png"),
-		"idle": 4,
-		"stride": 6,
-		"air": [12, 12, 13, 13, 13, 13, 14, 15, 14, 15],
-		"land": [11, 11, 10],
+		"name": "Watchmaker",
+		"sheet": preload("res://tests/runner_study/art/watchmaker.png"),
+		"landing": SOFT_LANDING,
+		"blink": 28,
 	},
 	{
-		"name": "Tower cat",
+		"name": "Red scarf",
+		"sheet": preload("res://tests/runner_study/art/courier.png"),
+		"landing": SOFT_LANDING,
+		"blink": 28,
+	},
+	{
+		"name": "Bell collar",
+		"sheet": preload("res://tests/runner_study/art/collar.png"),
+		"landing": SHORT_LANDING,
+		"blink": 28,
+	},
+	{
+		"name": "Original",
 		"sheet": preload("res://tests/runner_study/art/cat.png"),
-		"idle": 8,
-		"stride": 10,
-		"air": [18, 19, 20, 21, 21, 22, 23, 24, 25, 24],
-		"land": [19, 18, 0],
+		"landing": SHORT_LANDING,
+		"blink": 5,
 	},
 ]
+const JUMP_CELLS := [18, 19, 20, 20, 21, 21, 22, 23, 24, 25, 24, 25]
 
 var backdrop := 1
 var runner := 0
@@ -54,18 +65,22 @@ func _ready() -> void:
 
 func change_runner(index: int) -> void:
 	runner = index
-	get_window().title = "Clockwork Rebellion    /    %s    /    Tab to switch    /    B for backdrop" % actor.name
+	get_window().title = "Clockwork Rebellion    /    %s    /    Tab changes cat" % actor.name
 	queue_redraw()
 
 
 func _cell(pose: int) -> int:
 	if pose >= LAND:
-		return actor.land[(pose - LAND) / 2]
+		return actor.landing[(pose - LAND) / 2]
 	if pose >= AIR:
-		return actor.air[(pose - AIR) * actor.air.size() / 100]
+		return JUMP_CELLS[(pose - AIR) * JUMP_CELLS.size() / 100]
 	if pose >= RUN:
-		return actor.idle + (pose - RUN) * actor.stride / (STEP * 2)
-	return ((pose - 1) / 8) % actor.idle
+		return 8 + (pose - RUN) * 10 / (STEP * 2)
+	var idle := (pose - 1) / 8 % 8
+	# Blink once in four tail sweeps, for one drawing.
+	if idle == 5 and (pose - 1) / 64 % 4 == 2:
+		return actor.blink
+	return idle
 
 
 func _clip(cell: int, ghost: bool) -> Rect2i:
@@ -85,7 +100,7 @@ func _actor(
 	if not run.active:
 		pose = 1 + int((age - entered) * 60) % Recording.LENGTH
 	elif ghost and run.frame_index() >= track.frames.size():
-		pose = 1 + run.frame_index()
+		pose = 1 + run.frame_index() - track.frames.size()
 	var foot := (at / GRID).round()
 	if on_switch:
 		foot.y -= roundf(ClockRun.PLATE_HEIGHT / GRID)
@@ -270,7 +285,7 @@ func _draw() -> void:
 		var motion := "REDUCED" if reduced else "FULL"
 		_label("M Sound %s   V Motion %s" % [audio, motion], 160, 93, P[15])
 		_label("T Tick " + ("QUIET" if settings.quiet else "NORMAL") + "   H Hint in play", 160, 106, P[12])
-		_label("Tab Runner   B Backdrop", 160, 119, P[12])
+		_label("Tab Cat   B Backdrop", 160, 119, P[12])
 	else:
 		super._hud()
 	if warp > 0 and not reduced:

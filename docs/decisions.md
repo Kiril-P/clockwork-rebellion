@@ -14,31 +14,33 @@ Kiril rejected the previous study as “too AI”. Test a consistent room before
 
 1. Use [Can It Code?’s 16-colour process](https://www.youtube.com/watch?v=cr_1P_t2SoI&t=61s), with one palette shared by the room, characters and UI.
 2. Keep the giant working clock from idea 5. Separate the hands from the glass.
-3. Look for GODFARM’s chunky silhouettes in [rvros’s Adventurer](https://rvros.itch.io/animated-pixel-hero) and [OboroPixel’s free cat](https://oboropixel.itch.io/character-animations).
+3. Keep GODFARM’s chunky silhouettes in mind when adapting [OboroPixel’s free cat](https://oboropixel.itch.io/character-animations).
 4. Use ONE MORE HIT’s Night Steel as a reference for quiet shadow shapes behind the runner.
 5. Compose at 320×180. One pixel equals three world units. Never resample a moving sprite.
 6. Reserve bright gold for the live runner and cyan for echoes and powered circuits.
-7. Keep the artist’s animation, including the scarf. Align by the floor line, never by a changing outline.
+7. Follow the original cat’s tail sweeps, ear folds and four-paw run. Align by the floor line.
 8. Keep one bitmap face and a fixed side camera. Use whole positions for art, full precision for collisions.
 9. Test two switches, two recordings and a jump across the dial in *A pair of hands*.
 10. Reject fringes, stray colours, drifting features, noisy edges and uneven outlines.
 
 ### Play the same jump
 
-Open [A pair of hands](../tests/runner_study/compare.tscn) in Godot 4.7.2 and press F6. Tab swaps the runner and both echoes on the current animation frame. B switches between Dusk and Sunset. Settings and room progress live in memory during the study.
+Kiril picked the tower cat in Dusk for further work. Keep the original cream muzzle, amber brows, upright stance, four-paw sprint and moving tail. The larger versions use the same feet and clock timing. Compare them against the original before settling the campaign art.
 
-Move with A and D. Go left and press E on the floor switch. On the next lap, jump up to the middle step with Space, go left to the balcony and press E again. On the third lap jump to the right while the two echoes hold the door open. R retries the current lap. Backspace removes the last recording.
+Open [A pair of hands](../tests/runner_study/compare.tscn) in Godot 4.7.2 and press F6. Tab changes the live cat and its recordings together, even in midair. B changes the backdrop. The study keeps progress in memory.
 
-![Apprentice running through the two recorded routes in Dusk](runner-study.gif)
+Move left with A and press E on the floor switch. On the next lap, jump up to the middle step with Space, go left to the balcony and press E again. On the third lap run right with D and jump while the echoes hold the door open. R retries the current lap. Backspace removes the last recording.
 
-| Choice | What to watch |
-| --- | --- |
-| Wind-up apprentice | [rvros’s Adventurer](https://rvros.itch.io/animated-pixel-hero) with a brass key fitted to the strap. It slips behind the scarf on the way down. |
-| Tower cat | [OboroPixel’s cat](https://oboropixel.itch.io/character-animations) has a pale silhouette, a long tail and a low run. Watch the change in height between standing and jumping. |
-| Dusk | The clear arches leave a band of sky behind the upper switch. |
-| Sunset | Ivy, lanterns and a roofline frame the same jump. |
+![The Watchmaker in Dusk with two recorded routes](runner-study.gif)
 
-The drawings are adapted from the artists’ animation packs. [Source paintings, prompts, credits and conversion](pixel-sources.md) record the inputs and the steps for the next room. The campaign needs an approved frame before adopting a look.
+| Cat | Resting height | What to watch |
+| --- | --- | --- |
+| Watchmaker | 28 px | Brass buttons, amber cuffs, a twitching ear and a two-pose landing. |
+| Red scarf | 28 px | Same face and feet. The cloth lifts away from the tail at full stride. |
+| Bell collar | 20 px | The original proportions with warm fur shadows, a bell and darker boots. |
+| Original | 20 px | [OboroPixel’s free cat](https://oboropixel.itch.io/character-animations) mapped to the tower palette. |
+
+[Source paintings, prompts, cat drawings and conversion](pixel-sources.md) record the inputs for the next room.
 
 ## First playtest · Superseded
 

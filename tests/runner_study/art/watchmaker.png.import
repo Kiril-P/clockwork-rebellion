@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ua1ehqq0ub2o"
-path="res://.godot/imported/apprentice.png-0fe115778a5551892d2e8e95e7643733.ctex"
+uid="uid://c82th4hajy5ox"
+path="res://.godot/imported/watchmaker.png-398cd1bb465a5027104772c47a5638a5.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://tests/runner_study/art/apprentice.png"
-dest_files=["res://.godot/imported/apprentice.png-0fe115778a5551892d2e8e95e7643733.ctex"]
+source_file="res://tests/runner_study/art/watchmaker.png"
+dest_files=["res://.godot/imported/watchmaker.png-398cd1bb465a5027104772c47a5638a5.ctex"]
 
 [params]
 

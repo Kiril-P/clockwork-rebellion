@@ -8,8 +8,8 @@ The full kit suite passed all 14 cases. An input-driven run crossed all eight ro
 
 ## Pixel workshop · 15 December
 
-Open [the third room](../tests/runner_study/compare.tscn) in Godot 4.7.2 and press F6. Tab changes the apprentice and tower cat, including the recorded echoes. B switches between Dusk and Sunset. The study keeps progress in memory. [Play the jump](decisions.md#play-the-same-jump) or [repeat the art conversion](pixel-sources.md).
+Open [the third room](../tests/runner_study/compare.tscn) in Godot 4.7.2 and press F6. Kiril picked the tower cat in Dusk as the direction to explore. Tab compares the original with Bell collar, Watchmaker and Red scarf, including both recorded echoes. B switches between Dusk and Sunset. The study keeps progress in memory. [Play the jump](decisions.md#play-the-same-jump) or [repeat the art conversion](pixel-sources.md).
 
-The new 320×180 study passed a clean import and startup. Mid-jump swaps preserved the recording, action and playhead. The five textures rebuilt byte for byte. All 380 captured motion frames used the same 16-colour palette. The campaign still uses its first playtest art pending a visual pick.
+The new 320×180 study passed a clean import and startup. Mid-jump swaps preserved the recording, action and playhead. The seven textures rebuilt byte for byte. All 380 captured motion frames used the same 16-colour palette. All four cats completed the two-switch room and reset at the entrance. The eight-room campaign uses its first playtest art pending a final cat selection.
 
 Private playtest. AI-assisted implementation and art are excluded by [GWJ #100](https://itch.io/jam/godot-wild-jam-100).

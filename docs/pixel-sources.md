@@ -1,10 +1,10 @@
 # Clockwork Rebellion · pixel workshop
 
-Open [the study](../tests/runner_study/compare.tscn) in Godot 4.7.2 and press F6. Tab changes the runner and both echoes in place. B changes the room. Run the same jump across the dial in both settings. The pictures in [the study review](decisions.md#pixel-workshop--15-december-2026) show the game at twice native size.
+Open [the study](../tests/runner_study/compare.tscn) in Godot 4.7.2 and press F6. Tab changes the runner and both echoes in place. B changes the room. Run the same jump across the dial in both settings. [The motion study](decisions.md#play-the-same-jump) shows the Watchmaker at twice native size.
 
-## Rebuild the five textures
+## Rebuild the seven textures
 
-The game uses the finished textures in [art](../tests/runner_study/art). To remake them, put the original, unexpanded downloads in a directory outside the project. Get `Adventurer-1.5.zip` from [rvros](https://rvros.itch.io/animated-pixel-hero) and `FreeCatCharacterAnimations.zip` from [OboroPixel](https://oboropixel.itch.io/character-animations). The example uses the Downloads folder. Run these commands at the project root.
+The game uses the finished textures in [art](../tests/runner_study/art). To remake them, put the original `FreeCatCharacterAnimations.zip` from [OboroPixel](https://oboropixel.itch.io/character-animations) in a directory outside the project. Keep the ZIP intact. The example uses the Downloads folder. Run these commands at the project root.
 
 ```sh
 godot --headless --script tests/runner_study/press.gd -- "$HOME/Downloads"
@@ -12,15 +12,30 @@ godot --headless --import
 godot res://tests/runner_study/compare.tscn
 ```
 
-[press.gd](../tests/runner_study/press.gd) reads the three original paintings, converts the room and six props, then packs the two runners with their echoes. The source folder has a `.gdignore` so Godot imports only the finished textures. The [layout](../tests/runner_study/layout.gd) defines the 320×180 grid, all 16 inks, the prop rectangles and the shared foot position. Daniel Linssen’s [m5x7](https://managore.itch.io/m5x7) supplies the lettering. The font has no smoothing at the displayed size.
+[press.gd](../tests/runner_study/press.gd) reads the three original paintings, converts the room and six props, then packs four versions of the cat with matching echoes. The source folder has a `.gdignore` so Godot imports only the finished textures. The [layout](../tests/runner_study/layout.gd) defines the 320×180 grid, all 16 inks, the prop rectangles and the shared foot position. Daniel Linssen’s [m5x7](https://managore.itch.io/m5x7) supplies the lettering. The font has no smoothing at the displayed size.
+
+## Change a drawing
+
+[The cat master](../tests/runner_study/sources/costumes.png) holds the three pixel edits at their final resolution. Each 320×160 strip contains four rows of eight 40×40 cells. The top strip is Bell collar, the middle is Watchmaker and the last is Red scarf. The foot anchor is (20, 37) in each cell. The original is converted directly from the artist’s ZIP.
+
+| Cells, starting at zero | Motion |
+| --- | --- |
+| 0–7 | Tail sweep and rest |
+| 8–17 | Two halves of a running stride |
+| 18–21 | Takeoff and tuck |
+| 22–25 | Fall |
+| 26–27 | Contact and recovery for the two larger cats |
+| 28 | Blink once in four tail sweeps |
+
+Edit a cell using the shared palette and binary alpha. Rebuild to refresh both the live version and its echo from the same pixels. Keep the master and the adapted sheets with the game. [OboroPixel](https://oboropixel.itch.io/character-animations) permits modification and game use and prohibits redistribution as a standalone pack.
 
 ## How to make another room match
 
 1. **Start from one painting.** Use the [same reference for each batch](https://www.youtube.com/watch?v=cr_1P_t2SoI&t=270s). Keep scenery, characters, collision surfaces and working parts separate. Leave a transparent gutter around every prop. In this room the bright arch uses the closed door’s stonework so the jamb stays still as the door opens.
 2. **Freeze the palette.** Follow the [palette and sampling pass](https://www.youtube.com/watch?v=cr_1P_t2SoI&t=90s). Keep twelve chosen inks and sample four from the original Hall. In top-left image coordinates these are `#15132d` at (267, 73), `#28264c` at (401, 74), `#fde18d` at (850, 169) and `#86b99f` at (237, 295). Keep that set fixed across rooms, lettering, live sprites and echoes.
 3. **Recover the grid per object.** Find the opaque bounds inside each sheet slot. Divide those bounds by the target width and height independently. For each cell sample the central 60% on each axis, keeping pixels at least half opaque. If fewer than half qualify, leave the cell clear. Otherwise take the median of each RGB channel and pick the closest ink by squared RGB distance. Clean isolated flecks on the scenery. Keep a single pivot for the etched dial and moving hands.
-4. **Preserve the drawings.** Use the [pose reference principle](https://www.youtube.com/watch?v=cr_1P_t2SoI&t=431s) with the artists’ existing animation cycles. Map cloth, hair, brass and boots by material. Place the apprentice’s key at the strap on each pose, behind the scarf as it falls. Add one dark pixel of outline. Give each echo the exact same silhouette. Store progress through the stride or jump so the two runners can have different frame counts.
-5. **Judge the overlap.** Compare a run, a landing and a jump past the four o’clock mark with two echoes active. Check for cropped feet, blinking props, stair edges that look walkable, text covering the key and hands that merge with the runner. Test at integer scale, first at 2× and then at 4× and 6×. A palette check catches soft edges. Only motion shows whether the pose reads.
+4. **Preserve the drawings.** Use the [pose reference principle](https://www.youtube.com/watch?v=cr_1P_t2SoI&t=431s) with OboroPixel’s cat as the motion guide. Map fur, cloth, brass and boots by material. Keep the amber brows readable and separate the tail and scarf throughout the run. Add one dark pixel of outline. Give each echo the exact same silhouette. Store progress through the stride or jump to let Tab change drawings without restarting the action.
+5. **Judge the overlap.** Compare a run, a landing and a jump past the four o’clock mark with two echoes active. Check for cropped feet, blinking props, stair edges that look walkable, text covering the ears and hands that merge with the runner. Test at integer scale, first at 2× and then at 4× and 6×. A palette check catches soft edges. Only motion shows whether the pose reads.
 
 ## Static source images
 
