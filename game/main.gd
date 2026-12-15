@@ -45,7 +45,13 @@ func checkpoint() -> void:
 func _notification(what: int) -> void:
 	if not run:
 		return
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and get_tree().auto_accept_quit and not OS.has_feature("web"):
+		# Give the audio mixer time to release the playing streams before shutdown.
+		get_tree().auto_accept_quit = false
+		sound.stop_all()
+		process_mode = Node.PROCESS_MODE_DISABLED
+		get_tree().create_timer(0.12).timeout.connect(get_tree().quit)
+	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		_pause(true)
 	elif what == NOTIFICATION_APPLICATION_FOCUS_IN and (view.opening or ending or transition > 0):
 		# Only a playable lap needs an explicit resume.

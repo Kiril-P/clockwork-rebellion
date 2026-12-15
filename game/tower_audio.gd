@@ -56,3 +56,9 @@ func pause_room(paused: bool) -> void:
 	music.stream_paused = paused
 	for voice in voices.values():
 		voice.stream_paused = paused
+
+
+func stop_all() -> void:
+	music.stop()
+	for voice in voices.values():
+		voice.stop()
