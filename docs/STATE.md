@@ -1,6 +1,12 @@
-# Clockwork Rebellion · 0.2.0
+# Clockwork Rebellion · 0.3.0
 
-Play as [Bell collar in Dusk](STYLE_LOCK.md) in all nine rooms. Open `project.godot` in Godot 4.7.2 and press F5. Press Space or click to enter or continue. The clock starts on your first move. Wait on the left switch for two bells, then jump right on the next lap. [Controls and checks](../README.md) · [Playthrough with spoilers](design.md).
+Play as [Bell collar in Dusk](STYLE_LOCK.md) in all ten rooms. Open `project.godot` in Godot 4.7.2 and press F5. Press Space or click to enter or continue. The clock starts on your first move. Wait on the left switch for two bells, then jump right on the next lap. [Controls and checks](../README.md) · [Playthrough with spoilers](design.md).
+
+## Three High · 16 December 2026
+
+Open [Three High](../scenes/three_high.tscn) and press F6 for room seven alone. In the story it follows Rescue. Existing saves from either earlier version resume in the same room. Players already past Rescue can use the practice scene to try the new ride.
+
+All 22 tests passed on Godot 4.7.2. A keyboard run closed after Rescue, resumed at Three High and carried the exact first recording through The Winder. The Web export also resumed at Three High, cleared the spring and reloaded at The Long Hand. The local universal Mac app passed signature verification.
 
 ## Browser and Mac playtest · 15 December 2026
 

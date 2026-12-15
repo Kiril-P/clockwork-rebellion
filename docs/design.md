@@ -2,11 +2,11 @@
 
 Walking or jumping starts a ten-second lap. A plate or a strip of gold starts a sequence of bells. The clock marks each note in gold. On the final toll the room turns blue, the echo stays at the point it was caught, and the live cat retraces its steps. Move to start the replay. The pendulum keeps ticking at 72 BPM while the lap waits for input.
 
-[Three Bells](../scenes/three_bells.tscn) plays rooms 2, 5 and 8 in sequence. The short run saves separately, remembers the first trip to the switch and ends on the fourth bell. The full campaign resolves the mystery.
+[Three Bells](../scenes/three_bells.tscn) plays rooms 2, 5 and 9 in sequence. The short run saves separately, remembers the first trip to the switch and ends on the fourth bell. The full campaign resolves the mystery.
 
-[Rescue](../scenes/rescue.tscn) lets you practice room 6 with its own save. Press Space after the ending to try another route.
+[Rescue](../scenes/rescue.tscn) and [Three High](../scenes/three_high.tscn) let you practice rooms 6 and 7 with separate saves. Press Space after the ending to try another route.
 
-**Spoilers for all nine rooms.**
+**Spoilers for all ten rooms.**
 
 | Room | Discovery |
 | --- | --- |
@@ -16,13 +16,14 @@ Walking or jumping starts a ten-second lap. A plate or a strip of gold starts a 
 | On your shoulders | A cyan line marks a solid echo. Wait between the gold marks for two bells, land on the blue line and jump again. |
 | The echo ladder | Jump from the gold marks. The first bell sounds on takeoff and the second catches the cat at the top. Jump onto the moving echo before it rises. Hold left to stay aboard, then leap left again. |
 | Rescue | Run right on the lower ledge and jump from the gold strip. The bells put you on the balcony. Jump right from the edge. Your echo becomes solid as it rises. Ride it, then jump again to reach the door. |
+| Three high | Run right and jump from the gold spring. On the next lap, release right and jump straight up. The runner catches you. Ride it through takeoff to record the second echo. From the balcony, run and jump onto the higher cat. The spring fires when all three reach it together. At the high note, jump right. |
 | The long hand | Stay on the right switch until the second bell. Stand below the dial, jump as the hand descends, ride it up the left side and jump to the door. |
 | The last chime | The lower switch takes one toll. Climb that cat and wait for two tolls at the upper switch. On lap three, jump onto a running cat and leap to the waiting clock hand. When both switches light up, it swings up to the exit. |
 | The winder | The first helper has been winding the clock. Hold the opposite switch to pull its original route backwards. When it reaches the arch, the mechanism stops. Follow it. |
 
 ## What survives a rewind
 
-- Store the position, signed pose and switch contacts at every step. Replaying a memory reads these samples directly so a changed lift cannot alter the recorded path. The last pose holds at the end of the run. A cat caught at the top of a jump stays in the air.
+- Store the position, signed pose and switch contacts at every step. Replaying a memory reads these samples directly so a changed lift cannot alter the recorded path. The last pose holds at the end of the run. A cat caught at the top of a jump stays in the air. In Three High, the loaded spring moves both recorded paths by the same amount, so the two footholds stay aligned. Retry clears the spring stroke and reuses the original recordings.
 - Leaving a plate or marked ledge too soon cancels the count. Once the tower catches a jumping cat, the next lap can use it as a moving platform. A fall, the end of an unfinished ten-second lap or R retries with the existing echoes. Backspace removes the newest echo. Esc then R clears the room.
 - After a fall or timeout, the view briefly replays the failed route backwards while the next lap waits at its start. The first movement or jump interrupts the rewind. R and Backspace skip the rewind. A bell, fall or undo waits for a fresh press. R with a direction held starts moving on the next physics step.
 - Only a door crossing saves progress. The figure inside the glass repeats the first helper’s route up to its last switch contact before the crossing. Save it locally with the next room. A missing or malformed memory has a playable substitute.

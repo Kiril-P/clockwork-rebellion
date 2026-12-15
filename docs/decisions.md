@@ -8,6 +8,10 @@
 - “try out different things and we can playtest and try and zoom in on 1.” The separate dial exercise was confusing. Keep the runner and the effect of every action visible in one room.
 - “Push it closer to #5 with a larger runner and flowing scarf.” The larger silhouette still matters. The first runner and both later scarf designs were rejected.
 
+## Three High · 16 December 2026
+
+Kiril chose “B · Three High — ride an echo riding an echo” after finishing the nine-room story. Put it between Rescue and The Long Hand. The middle cat must ride the first through takeoff. The third must be aboard as they reach the spring. Three mint lights by the arch confirm the launch. Give the player the high note and the leap prompt together at the top, where even a short jump can make the crossing. Keep The Winder last.
+
 ## The same clock · 15 December 2026
 
 Kiril chose “A · Open on the mystery, close on the same clock.” Bell collar watches a shadow cross the dial. Space or a click opens the tower at the saved room. The first movement still belongs to the player. After the last door, show the same clock and two empty ledges. Hold the silence, then let the tick and the first helper’s recorded footsteps return together. The practice scenes go straight to their puzzles.

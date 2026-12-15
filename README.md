@@ -1,8 +1,8 @@
 # Clockwork Rebellion
 
-The tower rings when you step on a switch or jump from the gold marks. The last toll turns your route into an echo. Move again and the two of you play the next lap together. Nine rooms, one keyboard, local progress.
+The tower rings when you step on a switch or jump from the gold marks. The last toll turns your route into an echo. Move again and the two of you play the next lap together. Ten rooms, one keyboard, local progress.
 
-Open `project.godot` in Godot 4.7.2. Press F5 for the story. Space or a click opens the tower at the last saved room. To practice a catch, open [Rescue](scenes/rescue.tscn) and press F6. For a three-room run, open [Three Bells](scenes/three_bells.tscn) and press F6. Each route keeps its own save. The clock waits for your first move on each lap.
+Open `project.godot` in Godot 4.7.2. Press F5 for the story. Space or a click opens the tower at the last saved room. For practice, open [Rescue](scenes/rescue.tscn) to catch a falling cat, [Three High](scenes/three_high.tscn) to ride two stacked echoes, or [Three Bells](scenes/three_bells.tscn) for a three-room run. Press F6 to play the selected scene. Each route keeps its own save. The clock waits for your first move on each lap.
 
 | Input | Action |
 | --- | --- |
@@ -16,7 +16,7 @@ Open `project.godot` in Godot 4.7.2. Press F5 for the story. Space or a click op
 
 After a fall, move or jump to cut the rewind short. Hold a direction and press R to start running immediately. A fall or a bell waits for a new press, so you can keep holding the direction and tap jump when you’re ready.
 
-The dial counts in gold. Blue means the tower caught your echo. While the clock waits, you can see where the bell caught each cat. Progress saves at each door. Audio and motion preferences save immediately. After the last room, wait for the ticking to return. Space or a click starts another climb.
+The dial counts in gold. Blue means the tower caught your echo. While the clock waits, you can see where the bell caught each cat. In Three High you see their starting positions so you can plan how to board. Progress saves at each door. Audio and motion preferences save immediately. After the last room, wait for the ticking to return. Space or a click starts another climb.
 
 ## Run checks and export
 
