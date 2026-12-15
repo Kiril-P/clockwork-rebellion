@@ -36,6 +36,11 @@ func _ready() -> void:
 		var voice := AudioStreamPlayer.new()
 		voice.stream = load("res://assets/audio/%s.wav" % key)
 		voice.volume_db = GAINS[key]
+		# Keep retries short enough to hear the next takeoff.
+		if key == "rewind":
+			voice.pitch_scale = 2.0
+		elif key == "fall":
+			voice.pitch_scale = 1.5
 		add_child(voice)
 		voices[key] = voice
 

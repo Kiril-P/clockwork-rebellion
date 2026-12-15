@@ -15,12 +15,13 @@ var save := Keepsake.new()
 var file: String
 var ending := false
 var pendulum := 1
-var carried_axis := 0
+var waiting_for_press := true
+var last_direction := 0
 
 
 func _ready() -> void:
 	add_to_group("kit_sim")
-	Kit.sim_version = 6
+	Kit.sim_version = 7
 	view = TowerView.new()
 	add_child(sound)
 	add_child(view)
@@ -69,7 +70,8 @@ func _begin_lap(index: int, lap: ClockRun) -> void:
 
 func wait_for_input() -> void:
 	jump_queued = false
-	carried_axis = movement()
+	# A bell or fall must not walk a held direction off the next ledge.
+	waiting_for_press = true
 
 
 func kit_checksum() -> int:
@@ -120,15 +122,21 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			view.flash("Last echo removed")
 	elif key == KEY_R:
 		run.retry()
+		# Manual retry is deliberate. Keep steering if the key is held.
+		waiting_for_press = false
+	elif key in [KEY_LEFT, KEY_A, KEY_RIGHT, KEY_D]:
+		last_direction = -1 if key in [KEY_LEFT, KEY_A] else 1
+		waiting_for_press = false
 	elif key in [KEY_SPACE, KEY_UP, KEY_W]:
 		jump_queued = true
+		waiting_for_press = false
 	view.queue_redraw()
 
 
 func movement() -> int:
 	var right := Input.is_key_pressed(KEY_RIGHT) or Input.is_key_pressed(KEY_D)
 	var left := Input.is_key_pressed(KEY_LEFT) or Input.is_key_pressed(KEY_A)
-	return int(right) - int(left)
+	return last_direction if right and left else int(right) - int(left)
 
 
 func _physics_process(dt: float) -> void:
@@ -158,12 +166,7 @@ func _physics_process(dt: float) -> void:
 			else:
 				enter(room_index + 1)
 	else:
-		# A held key from the previous lap must not walk you off a new ledge.
-		var axis := movement()
-		if carried_axis != axis:
-			carried_axis = 0
-		elif carried_axis != 0:
-			axis = 0
+		var axis := 0 if waiting_for_press else movement()
 		var held := Input.is_key_pressed(KEY_SPACE) or Input.is_key_pressed(KEY_UP) or Input.is_key_pressed(KEY_W)
 		if not sound.music.playing and not run.freed and (axis != 0 or jump_queued):
 			sound.music.play()
@@ -179,5 +182,6 @@ func _physics_process(dt: float) -> void:
 				save.first = null
 			checkpoint()
 			transition = 42
-		view.blackout = maxf(0, view.blackout - dt * 3.0)
+		# The first step in a new room must be visible even during the wipe.
+		view.blackout = 0.0 if run.active else maxf(0, view.blackout - dt * 3.0)
 	view.animate(dt)

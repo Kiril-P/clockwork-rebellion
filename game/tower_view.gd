@@ -9,6 +9,7 @@ const SHADOW := preload("res://assets/art/winder.png")
 const LETTERS := preload("res://assets/art/m5x7.ttf")
 const GRID := 3
 const RING_SECONDS := 0.48
+const RETRY_SECONDS := 0.2
 const P := Layout.PALETTE
 const MINT := P[15]
 const GOLD := P[11]
@@ -26,6 +27,9 @@ var age := 0.0
 var warp := 0.0
 var resonance := 0.0
 var handing_off := false
+var retry_left := 0.0
+var snap_at := Vector2.ZERO
+var rewind_path: Recording
 var rewind_end := 0
 var entered := 0.0
 var notice := ""
@@ -55,6 +59,8 @@ func show_room(sim: ClockRun, index: int) -> void:
 	warp = 0.0
 	resonance = 0.0
 	handing_off = false
+	retry_left = 0.0
+	rewind_path = null
 	visited = 0
 	trail.clear()
 	prior_pos = run.pos
@@ -70,21 +76,31 @@ func effect(name: String) -> void:
 	if name in ["toll", "answer", "handoff"]:
 		resonance = 1.0
 		handing_off = name == "handoff"
-		if handing_off:
-			# Skip time spent waiting on the switch in the flashback only.
-			var feet := run.history[-1].feet
-			rewind_end = feet.size() - 1
-			while rewind_end > 0 and feet[rewind_end - 1] == feet[-1]:
-				rewind_end -= 1
-	elif name in ["rewind", "keep"]:
+	elif name in ["rewind", "fall", "keep"]:
 		resonance = 0.0
 		handing_off = false
-		warp = 1.0
-	if name in ["handoff", "keep", "rewind"]:
-		notice_for = 0
+		warp = 1.0 if name == "keep" else 0.0
+	if name not in ["handoff", "keep", "rewind", "fall"]:
+		return
+	notice_for = 0
+	if name in ["handoff", "keep"]:
 		hint_level = 0
-		prior_pos = run.pos
-		trail.clear()
+	prior_pos = run.pos
+	trail.clear()
+	retry_left = RETRY_SECONDS if name in ["rewind", "fall"] else 0.0
+	rewind_path = null
+	if name == "rewind":
+		snap_at = (run.pos / GRID).round()
+	elif handing_off:
+		rewind_path = run.history[-1]
+	elif name == "fall" and not run.recording.feet.is_empty():
+		rewind_path = run.recording
+	if rewind_path:
+		# Skip time spent waiting on the switch in the flashback only.
+		var feet := rewind_path.feet
+		rewind_end = feet.size() - 1
+		while rewind_end > 0 and feet[rewind_end - 1] == feet[-1]:
+			rewind_end -= 1
 
 
 func animate(dt: float) -> void:
@@ -94,6 +110,10 @@ func animate(dt: float) -> void:
 	resonance = maxf(0, resonance - dt / RING_SECONDS)
 	if resonance == 0:
 		handing_off = false
+	retry_left = maxf(0, retry_left - dt)
+	if reduced or (rewind_path and (run.active or (not handing_off and retry_left == 0))):
+		rewind_path = null
+		retry_left = 0.0
 	visited |= run.powered
 	_advance_trail()
 	queue_redraw()
@@ -530,6 +550,21 @@ func _echoes() -> void:
 			_cap(run.echo_top(echo, sample_tick) / GRID, ClockRun.ECHO_WIDTH)
 
 
+func _draw_snap() -> void:
+	var progress := 1.0 - retry_left / RETRY_SECONDS
+	var radius := roundf(6 + progress * 16)
+	for side in [-1, 1]:
+		for i in 3:
+			var rise := roundf(4 * sin(progress * PI) + i * i * progress * 2) + i
+			var dot := snap_at + Vector2(side * (radius - 3 * i), -rise)
+			var width := 1 if progress > 0.5 else 2
+			draw_rect(Rect2(dot, Vector2(width, 1)), GOLD if i < 2 else P[10])
+		if progress < 0.7:
+			var length := roundf(11 * (1.0 - progress))
+			var x := -radius if side < 0 else radius - length
+			draw_rect(Rect2(snap_at + Vector2(x, -1), Vector2(length, 1)), GOLD)
+
+
 func _draw() -> void:
 	if not run:
 		return
@@ -548,17 +583,20 @@ func _draw() -> void:
 	if not reduced:
 		_draw_trail()
 	var pose := run.live_pose if run.active else run.facing * Recording.idle_pose(int((age - entered) * 60))
-	if handing_off and not run.active and not reduced:
-		var memory := run.history[-1]
-		var i := roundi(rewind_end * smoothstep(0.05, 1.0, resonance))
+	if rewind_path and not reduced:
+		var memory := rewind_path
+		var progress := resonance if handing_off else retry_left / RETRY_SECONDS
+		var i := roundi(rewind_end * smoothstep(0.0, 1.0, progress))
 		for j in range(i + 2, mini(i + 13, rewind_end), 2):
 			var spark := ((memory.feet[j] - Vector2(0, 18)) / GRID).round()
 			draw_rect(Rect2(spark, Vector2.ONE), GOLD)
 		var back := memory.feet[i]
-		if run.room.lower_runway:
+		if handing_off and run.room.lower_runway:
 			back = back.lerp(run.pos, 1.0 - smoothstep(0.0, 0.4, resonance))
 		_actor(back, memory.frames[i], false, memory.switches[i] != 0)
 	else:
+		if retry_left > 0.0 and not reduced:
+			_draw_snap()
 		_actor(run.pos, pose, false, run.contacts != 0)
 	draw_set_transform(Vector2.ZERO)
 	draw_rect(Rect2(0, 166, 320, 14), P[0])

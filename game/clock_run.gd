@@ -2,9 +2,12 @@ class_name ClockRun
 extends RefCounted
 
 const SPEED := 295.0
+const ACCEL := 100.0
+const BRAKE := 148.0
 const GRAVITY := 1740.0
 const JUMP := 670.0
 const TAP_JUMP := 595.0
+const HOLD_FRAMES := 12
 const HAND_AXLE := Vector2(480, 178)
 const HAND_RADIUS := 164.0
 const HAND_WIDTH := 126.0
@@ -44,6 +47,7 @@ var door_open := false
 var coyote := 0
 var last_ground := Vector2.ZERO
 var jump_buffer := 0
+var hold_left := 0
 var stride := 0.0
 var landing := 0
 var ride_axis := 0.0
@@ -94,13 +98,18 @@ func reset_lap() -> void:
 	coyote = 0
 	last_ground = pos
 	jump_buffer = 0
+	hold_left = 0
 	surfaces = _surfaces(0)
 	recording = Recording.new()
 
 
-func retry() -> void:
+func retry(automatic := false) -> void:
+	# Falls trace the outgoing recording. Manual retries mark the new spawn.
+	if automatic:
+		cue.emit("fall")
 	reset_lap()
-	cue.emit("rewind")
+	if not automatic:
+		cue.emit("rewind")
 	rewound.emit()
 
 
@@ -241,6 +250,10 @@ func _carry() -> float:
 	return diff.x
 
 
+func _missed_catch() -> bool:
+	return room.lower_runway and not history.is_empty() and floor_index == room.jump_floor
+
+
 func _move(axis: float, jump: bool, held: bool, carried_x: float) -> bool:
 	if floor_index >= 0:
 		last_ground = pos
@@ -249,6 +262,7 @@ func _move(axis: float, jump: bool, held: bool, carried_x: float) -> bool:
 	var jumped := jump_buffer > 0 and coyote > 0
 	if jumped:
 		velocity.y = -JUMP
+		hold_left = HOLD_FRAMES
 		jump_buffer = 0
 		coyote = 0
 		floor_index = -1
@@ -262,9 +276,16 @@ func _move(axis: float, jump: bool, held: bool, carried_x: float) -> bool:
 		velocity.x = 0.0
 	if axis != 0:
 		facing = 1 if axis > 0 else -1
-	velocity.x = move_toward(velocity.x, SPEED * axis, 60.0 if axis else 82.0)
-	if not held and velocity.y < -TAP_JUMP:
-		velocity.y = -TAP_JUMP
+	if velocity.x * axis < 0:
+		velocity.x = 0.0
+	velocity.x = move_toward(velocity.x, SPEED * axis, ACCEL if axis else BRAKE)
+	# A short press still clears the first gap. Only player jumps can be cut.
+	if hold_left > 0:
+		if held:
+			hold_left -= 1
+		else:
+			velocity.y += (JUMP - TAP_JUMP) * hold_left / HOLD_FRAMES
+			hold_left = 0
 	velocity.y = minf(925.0, velocity.y + GRAVITY * DT)
 	var prev := pos
 	# Following a running echo should keep you on its back. Only add
@@ -281,11 +302,17 @@ func _move(axis: float, jump: bool, held: bool, carried_x: float) -> bool:
 			var ledge := surfaces[i]
 			if pos.x + FOOT < ledge.x or pos.x - FOOT > ledge.x + ledge.z:
 				continue
-			var previous_top := last_surfaces[i].y if was_airborne and i < last_surfaces.size() else ledge.y
+			var previous_top := ledge.y
+			if was_airborne and i < last_surfaces.size():
+				previous_top = last_surfaces[i].y
+			elif was_airborne and room.lower_runway and i == room.stone.size():
+				# The cap appears on takeoff. Sweep from where the cat was
+				# standing so rising past the rider in a single step still catches.
+				previous_top = echo_top(history[0], maxi(0, time - 1)).y
 			if prev.y <= previous_top + 0.01 and pos.y >= ledge.y:
 				floor_index = i
 				pos.y = ledge.y
-		if floor_index >= 0:
+		if floor_index >= 0 and not _missed_catch():
 			if was_airborne and room.catch_jump and floor_index == room.stone.size():
 				ride_axis = axis
 				if room.lower_runway:
@@ -365,18 +392,15 @@ func advance(axis: float, jump: bool, held: bool) -> void:
 		time = 0
 		recording = Recording.new()
 	if time == Recording.LENGTH:
-		retry()
+		retry(true)
 		return
 	if time == Recording.LENGTH - 2 * BEAT and not freed:
 		cue.emit("spring")
 
 	var carried_x := _carry()
 	var jumped := _move(axis, jump, held, carried_x)
-	# A missed catch returns the rider to the upper ledge with the echo intact.
-	var missed := room.lower_runway and not history.is_empty() and floor_index == room.jump_floor
-	if missed or pos.y > 595.0:
-		cue.emit("fall")
-		retry()
+	if _missed_catch() or pos.y > 595.0:
+		retry(true)
 		return
 	var before := powered
 	contacts = switches_underfoot()

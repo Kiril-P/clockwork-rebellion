@@ -20,10 +20,12 @@ func _ready() -> void:
 		"solo_sprint": solo_sprint,
 		"returning_hand": returning_hand,
 		"midair_rescue": midair_rescue,
+		"rising_catch": rising_catch,
 		"old_checkpoints": old_checkpoints,
 		"rescue": rescue,
 		"recovery": recovery,
 		"tap_jump": tap_jump,
+		"air_control": air_control,
 		"short_stop": short_stop,
 		"late_hand": late_hand,
 	}
@@ -120,6 +122,24 @@ func tap_jump() -> void:
 	sim.advance(1, true, false)
 	travel(855)
 	check(sim.finished, "A tap from the edge must clear the opening gap")
+
+
+func air_control() -> void:
+	sim = ClockRun.new(Chamber.tower()[0])
+	var peaks: Array[float] = []
+	for held in [0, 5, 12]:
+		sim.retry()
+		var peak := sim.pos.y
+		for i in 30:
+			sim.advance(0, i == 0, i < held)
+			peak = minf(peak, sim.pos.y)
+		peaks.append(peak)
+	check(peaks[0] > peaks[1] and peaks[1] > peaks[2], "A short hold must land between tap and full height")
+	for i in 8:
+		sim.advance(1, false, false)
+	var x := sim.pos.x
+	sim.advance(-1, false, false)
+	check(sim.pos.x < x, "An airborne correction must move the cat back on the first frame")
 
 
 func short_stop() -> void:
@@ -268,11 +288,17 @@ func midair_rescue() -> void:
 		if not sim.active:
 			break
 	check(sim.history.size() == 1 and sim.pos == sim.room.start, "The bell must bring the cat upstairs")
+	var cues: Array[String] = []
+	sim.cue.connect(func(key: String) -> void: cues.append(key))
 	for i in 80:
 		sim.advance(1, false, false)
 		if not sim.active:
 			break
 	check(not sim.active and sim.history.size() == 1, "Walking off must retry with the lower echo intact")
+	check(
+		cues.count("fall") == 1 and not cues.has("rewind") and not cues.has("land"),
+		"A miss should have one distinct cue"
+	)
 	for i in 80:
 		sim.advance(1, i == 24, i >= 24)
 	check(sim.floor_index == sim.room.stone.size(), "The rising echo must catch the falling cat")
@@ -284,6 +310,19 @@ func midair_rescue() -> void:
 	check(sim.finished, "The rider must reach the far door")
 	sim.undo()
 	check(sim.pos.y == sim.room.bell_zone.position.y, "Undo returns to the recording lane")
+
+
+func rising_catch() -> void:
+	sim = ClockRun.new(Chamber.rescue_ride())
+	# A late lower jump and a tapped upper jump cross on the very
+	# first frame of the echo's ascent.
+	for i in 110:
+		sim.advance(1, i == 76, i >= 76)
+		if not sim.active:
+			break
+	for i in 78:
+		sim.advance(1, i == 24, false)
+	check(sim.floor_index == sim.room.stone.size(), "Catch the rider as the echo leaves the runway")
 
 
 func old_checkpoints() -> void:
