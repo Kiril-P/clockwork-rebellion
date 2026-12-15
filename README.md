@@ -2,15 +2,15 @@
 
 Leave a ten-second echo in a moonlit tower. One of you can keep a switch down while the other reaches the door. Eight rooms, one keyboard, local progress.
 
-Open `project.godot` in Godot 4.7.2 and press F5. The first room is playable immediately. The hand waits for movement at the start of each lap.
+Open `project.godot` in Godot 4.7.2. For **Three Bells**, open [the three-room scene](scenes/three_bells.tscn) and press F6. For the full eight-room story, press F5. Each route keeps its own save. The clock waits for your first move on each lap.
 
 | Input | Action |
 | --- | --- |
 | A / D or arrows | Move |
 | Space, W or Up | Jump. Hold for more height. |
-| E | Keep a useful route while grounded. The echo waits at its final position. |
+| E | Save a route while grounded. If offered after a fall, press E before moving to save that jump. |
 | R / Backspace | Retry the lap with echoes intact / remove the last echo |
-| H | Show or hide a room hint |
+| H | Cycle through clues, then hide them. Three Bells gives three clues per room. |
 | Esc | Pause or resume. R while paused resets the entire room. |
 | M / T / V | Toggle sound, quieter ticking or reduced motion |
 | F11 or Alt + Enter | Toggle fullscreen where the host permits |

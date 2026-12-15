@@ -8,6 +8,10 @@
 - “try out different things and we can playtest and try and zoom in on 1.” The separate dial exercise was confusing. Keep the runner and the effect of every action visible in one room.
 - “Push it closer to #5 with a larger runner and flowing scarf.” The larger silhouette still matters. The first runner and both later scarf designs were rejected.
 
+## Three Bells · 15 December 2026
+
+Kiril asked for three puzzles worth playing after the [audit](fun-audit.md). In the short route, a recording should matter before it comes to rest. Let the player keep a missed leap. Give the final clock hand a place to wait so the player can board it before both switches come on. Offer clues one at a time with H and keep the last clue out of the automatic prompts. [Route and playtest questions](design.md).
+
 ## Chosen look · 15 December 2026
 
 **Bell collar in Dusk.** Kiril chose the 20 px tower cat with warm highlights for all eight rooms. The ears, paws, red collar, cyan echoes and the identity of the figure behind the glass belong to the same cat. [Style lock and three approved Godot frames](STYLE_LOCK.md).
