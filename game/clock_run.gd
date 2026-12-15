@@ -16,15 +16,15 @@ const JUMP_POSES := [19, 20, 21, 21, 22, 22, 23, 24, 25, 26, 25, 26]
 const PLATE_HEIGHT := 7.0
 const DT := 1.0 / 60.0
 const FOOT := 9.0
-const MAX_COPIES := 2
+const BEAT := 50
 
 signal cue(name: String)
 signal rewound
 var room: Chamber
 var history: Array[Recording] = []
 var recording := Recording.new()
-var missed_jump: Recording
-var jumped := false
+var strikes := 0
+var struck_at := 0
 var pos: Vector2
 var velocity := Vector2.ZERO
 var facing := 1
@@ -45,6 +45,7 @@ var coyote := 0
 var jump_buffer := 0
 var stride := 0.0
 var landing := 0
+var ride_axis := 0.0
 var live_pose := 1
 var winder: Recording
 var memory_frame := 0
@@ -61,8 +62,8 @@ func _init(chamber: Chamber, first_echo: Recording = null) -> void:
 
 
 func reset_lap() -> void:
-	missed_jump = null
-	jumped = false
+	strikes = 0
+	struck_at = 0
 	memory_frame = 0
 	pulling_back = false
 	tension = 0
@@ -80,6 +81,7 @@ func reset_lap() -> void:
 	reached_bottom = false
 	stride = 0.0
 	landing = 0
+	ride_axis = 0.0
 	contacts = 0
 	powered = 0
 	door_open = room.door_mask == 0
@@ -90,45 +92,69 @@ func reset_lap() -> void:
 	recording = Recording.new()
 
 
-func keep_blocker() -> String:
-	if room.rescue:
-		return "Something is already turning the wheel."
-	if history.size() >= MAX_COPIES:
-		return "Backspace removes the last echo"
-	if missed_jump:
-		return ""
-	if not active:
-		return "Move first"
-	if floor_index < 0:
-		return "Land to leave an echo"
-	if room.lift.z > 0:
-		if not reached_bottom:
-			return "The lift has not touched down yet"
-		if contacts:
-			return "The switch is still down"
-	elif not room.plates.is_empty():
-		if not contacts:
-			return "Stand on the switch to leave an echo"
-		for echo in history:
-			if echo.switches[-1] == contacts:
-				return "Your echo already holds this switch"
-	return ""
-
-
-func rewind(keep: bool) -> void:
-	if keep and keep_blocker().is_empty():
-		history.append(missed_jump if missed_jump else recording)
-		cue.emit("keep")
-	else:
-		cue.emit("rewind")
+func retry() -> void:
 	reset_lap()
+	cue.emit("rewind")
 	rewound.emit()
 
 
 func undo() -> void:
 	if not history.is_empty():
 		history.pop_back()
-	rewind(false)
+	retry()
+
+
+func bell_count() -> int:
+	if history.size() >= room.bells.size():
+		return 0
+	return room.bells[history.size()]
+
+
+func _bell_trigger(jumped: bool) -> bool:
+	if room.catch_jump:
+		# Judge the takeoff, including the same grace period as the jump.
+		return strikes > 0 or (jumped and pos.x <= room.bell_zone.end.x + FOOT)
+	if room.bell_zone.has_area():
+		return floor_index == 0 and room.bell_zone.has_point(pos)
+	if room.lift.z > 0 and strikes == 2:
+		return true
+	if not contacts:
+		return false
+	for echo in history:
+		if echo.switches[-1] == contacts:
+			return false
+	return true
+
+
+func _ring_bells(jumped: bool) -> void:
+	var total := bell_count()
+	if total == 0:
+		return
+	if not _bell_trigger(jumped):
+		strikes = 0
+		return
+	if strikes > 0:
+		if room.catch_jump or (room.lift.z > 0 and strikes == 2):
+			if velocity.y < 0:
+				return
+		elif time - struck_at < BEAT:
+			return
+	struck_at = time
+	strikes += 1
+	if room.lift.z > 0 and strikes == 2:
+		# The descending weight kicks the live cat off its plate. On the
+		# next lap the recorded jump releases the rider's lift.
+		velocity.y = -JUMP
+		floor_index = -1
+		coyote = 0
+		cue.emit("spring")
+	if strikes < total:
+		cue.emit("toll" if strikes == 1 else "answer")
+		return
+	history.append(recording)
+	reset_lap()
+	cue.emit("handoff")
+	rewound.emit()
 
 
 func switches_underfoot() -> int:
@@ -181,7 +207,8 @@ func _carry() -> float:
 		elif lift_stop > 0:
 			lift_stop -= 1
 		var target := room.low_stop if powered & 1 or (lift_stop > 0 and reached_bottom) else room.lift.y
-		lift_y = move_toward(lift_y, target, 4.8)
+		var speed := (room.low_stop - room.lift.y) / BEAT if target == room.low_stop else 4.8
+		lift_y = move_toward(lift_y, target, speed)
 		if lift_y == target and before != target:
 			cue.emit("lift")
 			if target == room.low_stop:
@@ -197,16 +224,23 @@ func _carry() -> float:
 	return diff.x
 
 
-func _move(axis: float, jump: bool, held: bool, carried_x: float) -> void:
+func _move(axis: float, jump: bool, held: bool, carried_x: float) -> bool:
 	coyote = 7 if floor_index >= 0 else maxi(0, coyote - 1)
 	jump_buffer = 8 if jump else maxi(0, jump_buffer - 1)
-	if jump_buffer > 0 and coyote > 0:
-		jumped = true
+	var jumped := jump_buffer > 0 and coyote > 0
+	if jumped:
 		velocity.y = -JUMP
 		jump_buffer = 0
 		coyote = 0
 		floor_index = -1
 		cue.emit("jump")
+	# A held run should not walk the rider off the instant the bell
+	# catches the jumping echo. Jumping or steering again lets go.
+	if floor_index < 0 or axis != ride_axis:
+		ride_axis = 0.0
+	if ride_axis != 0:
+		axis = 0.0
+		velocity.x = 0.0
 	if axis != 0:
 		facing = 1 if axis > 0 else -1
 	velocity.x = move_toward(velocity.x, SPEED * axis, 60.0 if axis else 82.0)
@@ -233,6 +267,8 @@ func _move(axis: float, jump: bool, held: bool, carried_x: float) -> void:
 				floor_index = i
 				pos.y = ledge.y
 		if floor_index >= 0:
+			if was_airborne and room.catch_jump and floor_index == room.stone.size():
+				ride_axis = axis
 			if was_airborne and velocity.y > 170.0:
 				var support := floor_index - room.stone.size()
 				var on_echo := room.solid_echoes and support >= 0 and support < history.size()
@@ -240,6 +276,7 @@ func _move(axis: float, jump: bool, held: bool, carried_x: float) -> void:
 			velocity.y = 0
 
 	_animate_step(absf(pos.x - prev.x))
+	return jumped
 
 
 func _animate_step(distance: float) -> void:
@@ -303,31 +340,20 @@ func advance(axis: float, jump: bool, held: bool) -> void:
 		if not jump and axis == 0:
 			return
 		active = true
-		missed_jump = null
 	if time == Recording.LENGTH and room.rescue:
 		time = 0
 		recording = Recording.new()
 	if time == Recording.LENGTH:
-		rewind(history.is_empty())
+		retry()
 		return
-	if time % 50 == 0 and not freed:
-		cue.emit("tick" if time % 100 == 0 else "tock")
-		if time == 500:
-			cue.emit("spring")
+	if time == Recording.LENGTH - 2 * BEAT and not freed:
+		cue.emit("spring")
 
 	var carried_x := _carry()
-	_move(axis, jump, held, carried_x)
+	var jumped := _move(axis, jump, held, carried_x)
 	if pos.y > 595.0:
-		# A missed leap is still a usable platform. Keep its full arc,
-		# including the descent, until E or the first move of the next lap.
-		var attempt := recording
-		var can_offer := (
-			jumped and room.solid_echoes and room.plates.is_empty() and history.size() < MAX_COPIES
-		)
 		cue.emit("fall")
-		rewind(false)
-		if can_offer:
-			missed_jump = attempt
+		retry()
 		return
 	var before := powered
 	contacts = switches_underfoot()
@@ -335,8 +361,12 @@ func advance(axis: float, jump: bool, held: bool) -> void:
 	for echo in history:
 		powered |= echo.switches[echo.sample(time)]
 	for i in room.plates.size():
-		if (before ^ powered) & (1 << i):
-			cue.emit(("low" if i == 0 else "high") if powered & (1 << i) else "release")
+		var bit := 1 << i
+		if (before ^ powered) & bit:
+			if (powered & bit) == 0:
+				cue.emit("release")
+			elif room.rescue or (contacts & bit) == 0:
+				cue.emit("low" if i == 0 else "high")
 	var unlocked := _free_winder() if room.rescue else (powered & room.door_mask) == room.door_mask
 	if door_open != unlocked:
 		cue.emit("open" if unlocked else "close")
@@ -347,3 +377,5 @@ func advance(axis: float, jump: bool, held: bool) -> void:
 		finished = true
 		if not room.rescue:
 			cue.emit("clear")
+	else:
+		_ring_bells(jumped)

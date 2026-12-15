@@ -8,6 +8,7 @@ const PARTS_SHEET := preload("res://assets/art/hardware.png")
 const SHADOW := preload("res://assets/art/winder.png")
 const LETTERS := preload("res://assets/art/m5x7.ttf")
 const GRID := 3
+const RING_SECONDS := 0.48
 const P := Layout.PALETTE
 const MINT := P[15]
 const GOLD := P[11]
@@ -23,6 +24,9 @@ var offset := Vector2.ZERO
 var run: ClockRun
 var age := 0.0
 var warp := 0.0
+var resonance := 0.0
+var handing_off := false
+var rewind_end := 0
 var entered := 0.0
 var notice := ""
 var notice_for := 0.0
@@ -49,6 +53,8 @@ func show_room(sim: ClockRun, index: int) -> void:
 	notice_for = 0.0
 	hint_level = 0
 	warp = 0.0
+	resonance = 0.0
+	handing_off = false
 	visited = 0
 	trail.clear()
 	prior_pos = run.pos
@@ -61,10 +67,23 @@ func flash(text: String, seconds := 1.8) -> void:
 
 
 func effect(name: String) -> void:
-	if name == "keep" or name == "rewind":
+	if name in ["toll", "answer", "handoff"]:
+		resonance = 1.0
+		handing_off = name == "handoff"
+		if handing_off:
+			# Skip time spent waiting on the switch in the flashback only.
+			var feet := run.history[-1].feet
+			rewind_end = feet.size() - 1
+			while rewind_end > 0 and feet[rewind_end - 1] == feet[-1]:
+				rewind_end -= 1
+	elif name in ["rewind", "keep"]:
+		resonance = 0.0
+		handing_off = false
+		warp = 1.0
+	if name in ["handoff", "keep", "rewind"]:
 		notice_for = 0
 		hint_level = 0
-		warp = 1.0
+		prior_pos = run.pos
 		trail.clear()
 
 
@@ -72,6 +91,9 @@ func animate(dt: float) -> void:
 	age += dt
 	notice_for = maxf(0, notice_for - dt)
 	warp = maxf(0, warp - dt * 3.6)
+	resonance = maxf(0, resonance - dt / RING_SECONDS)
+	if resonance == 0:
+		handing_off = false
 	visited |= run.powered
 	_advance_trail()
 	queue_redraw()
@@ -156,6 +178,43 @@ func _clock_hand(angle: float, length: float, width: float) -> void:
 	draw_set_transform(offset)
 
 
+func _bell_total() -> int:
+	if handing_off:
+		return run.room.bells[run.history.size() - 1]
+	return run.bell_count()
+
+
+func _bell_light() -> void:
+	var total := _bell_total()
+	var light := MINT if handing_off else GOLD
+	for i in total:
+		var angle := (i - (total - 1) * 0.5) * PI / 3.0
+		var point := (axle + Vector2.UP.rotated(angle) * 36).round()
+		var lit := handing_off or i < run.strikes
+		draw_circle(point, 4, P[0])
+		draw_circle(point, 3, light if lit else P[9])
+		draw_circle(point, 2, P[8] if lit else P[2])
+		draw_circle(point, 1, WHITE if lit else P[4])
+	if reduced or resonance <= 0:
+		return
+	var radius := 42 + roundi((1.0 - resonance) * 11)
+	var rim: Color = P[14] if handing_off else P[10]
+	if resonance > 0.55:
+		rim = light
+	for side in [-1, 1]:
+		var start := 0.0 if side == 1 else PI
+		draw_arc(axle, radius, start - 1.4, start + 1.4, 80, rim, 1)
+	if handing_off:
+		# The bells are painted into the Dusk backdrop, which shifts with the axle.
+		for bell in [Vector2(11, 42), Vector2(309, 54)]:
+			var origin: Vector2 = bell + axle - Layout.AXLE
+			for side in [-1, 1]:
+				var angle := 0.0 if side == 1 else PI
+				for wave in [0, 5]:
+					var r: int = 11 + wave + roundi(9 * (1.0 - resonance))
+					draw_arc(origin, r, angle - 0.68, angle + 0.68, 20, rim, 1)
+
+
 func _backdrop() -> void:
 	draw_texture(scenery, axle - Layout.AXLE)
 	_behind_glass()
@@ -163,12 +222,14 @@ func _backdrop() -> void:
 	if run.pulling_back:
 		var remaining := float(run.memory_frame) / maxi(1, run.winder.feet.size() - 1)
 		turn = TAU * run.release_frame / Recording.LENGTH * remaining
-	_clock_hand(turn / 12.0 - 2.66, 22, 2)
+	var short_angle := turn - PI / 2 if run.room.hand_waits else turn / 12.0 - 2.66
+	_clock_hand(short_angle, 22, 2)
 	if run.room.clock_ride:
 		var tip := run.hand_at(run.frame_index()) / GRID - axle
 		_clock_hand(tip.angle(), tip.length(), 1)
 	else:
 		_clock_hand(turn - PI / 2, 32, 1)
+	_bell_light()
 	draw_circle(axle, 5, P[1])
 	draw_circle(axle, 4, P[10])
 	draw_circle(axle, 3, P[8])
@@ -287,6 +348,14 @@ func _machines() -> void:
 		_lift()
 	for ledge in run.room.stone:
 		_stone(ledge)
+	if run.room.bell_zone.has_area() and run.bell_count():
+		var zone := run.room.bell_zone
+		var left := (zone.position / GRID).round()
+		var width := roundf(zone.size.x / GRID)
+		draw_rect(Rect2(left, Vector2(width, 1)), GOLD)
+		for edge in [left, left + Vector2(width, 0)]:
+			draw_rect(Rect2(edge - Vector2(1, 3), Vector2(3, 4)), P[8])
+			draw_rect(Rect2(edge - Vector2(0, 3), Vector2(1, 3)), GOLD)
 	_hardware("ivy", Vector2(10, 89))
 	_hardware("ivy", Vector2(300, 133))
 	_hardware("open" if run.door_open else "closed", door - Vector2(16, 41))
@@ -323,15 +392,20 @@ func _header() -> void:
 	if run.freed:
 		_label("0.0s", 160, 11, MINT)
 		return
-	var seconds := (Recording.LENGTH - run.time) / 60.0
-	_label("%.1fs" % seconds, 160, 11, P[11] if seconds > 2.0 else P[13])
+	if handing_off or run.strikes > 0:
+		var count := _bell_total()
+		var heard := count if handing_off else run.strikes
+		_label("BELL %d/%d" % [heard, count], 160, 11, MINT if handing_off else GOLD)
+	else:
+		var seconds := (Recording.LENGTH - run.time) / 60.0
+		_label("%.1fs" % seconds, 160, 11, GOLD if seconds > 2.0 else P[13])
 	for x in [125, 195]:
 		draw_rect(Rect2(x - 9, 7, 18, 1), P[8])
 		draw_rect(Rect2(x - 1, 6, 3, 3), P[10])
 	if run.room.rescue:
 		return
 	_label("ECHOES", 264, 11, P[15])
-	for i in ClockRun.MAX_COPIES:
+	for i in run.room.bells.size():
 		var tint: Color = P[15] if run.history.size() > i else P[3]
 		draw_rect(Rect2(287 + i * 11, 4, 7, 7), tint)
 		draw_rect(Rect2(288 + i * 11, 5, 5, 5), P[14] if run.history.size() > i else P[0])
@@ -377,60 +451,31 @@ func _hud() -> void:
 			_prompt("The clock is unwinding.", MINT)
 		else:
 			_prompt("You left someone behind.", WHITE)
-	elif run.room.lift.z > 0:
-		_lift_prompt()
-	elif run.room.solid_echoes:
-		_solid_prompt()
-	elif run.room.clock_ride and run.door_open and not run.contacts:
-		if run.floor_index == run.room.stone.size():
-			_prompt("SPACE  Jump", GOLD)
-		elif run.time > 305 and run.floor_index == 0:
-			_prompt("R  Retry     Your echo stays.", MINT)
-		else:
-			_prompt("Hold SPACE to jump higher.    H  Hint", WHITE)
-	elif run.contacts and not run.history.is_empty() and run.history[0].switches[-1] == run.contacts:
-		_prompt("Your echo has this switch.   H   Hint", MINT)
-	elif run.contacts and run.history.size() < ClockRun.MAX_COPIES:
-		_callout("E  Leave echo", run.pos, 29)
-		_prompt("Your echo will repeat this run.", MINT)
-	elif run.door_open and run.room.door_mask != 0:
-		_prompt("Reach the door", GOLD)
-	elif chapter == 0 and not run.active and not run.history.is_empty():
-		_prompt("Jump right. Your echo will hold the switch.", MINT)
-	elif chapter == 0 and run.history.is_empty():
-		_prompt("A  D   Move    SPACE   Jump    H   Hint", WHITE)
-		if visited == 0 and age - entered > 0.35:
-			_callout("Stand here", run.room.plates[0], 14)
-	else:
-		_prompt("E   Leave echo    R   Retry    H   Hint    ESC   Pause", WHITE)
-
-
-func _lift_prompt() -> void:
-	if not run.history.is_empty():
-		_prompt("SPACE  Jump    R  Retry    Backspace  Undo    H  Hint", WHITE)
-	elif run.contacts:
-		if run.reached_bottom:
-			_prompt("The switch holds the lift down.   H  Hint", MINT)
-		else:
-			_prompt("Lowering the lift...", MINT)
-	elif run.reached_bottom and run.floor_index == 0:
-		_callout("E  Save echo", run.pos, 29)
-		_prompt("Your echo will repeat your moves.", GOLD)
-	else:
-		_prompt("A D  Move    SPACE  Jump    E  Save echo    H  Hint", WHITE)
-
-
-func _solid_prompt() -> void:
-	if run.missed_jump:
-		_prompt("E  Keep the missed jump    Move to retry", GOLD)
+	elif run.strikes > 0:
+		if run.room.lift.z > 0 and run.strikes == 2:
+			_prompt("One more bell.", GOLD)
+		elif not run.room.catch_jump:
+			_prompt("Stay until the last bell.", GOLD)
 	elif run.history.is_empty():
-		if run.contacts:
-			_callout("E  Save echo", run.pos, 29)
-		_prompt("E  Save echo    R  Retry    H  Hint", WHITE)
-	elif run.history.size() == ClockRun.MAX_COPIES:
-		_prompt("R  Retry    Backspace  Undo echo    H  Hint", MINT)
+		if run.room.catch_jump:
+			_prompt("Jump from the gold marks.    H  Hint", GOLD)
+		elif run.room.bell_zone.has_area():
+			_prompt("Stand between the gold marks.    H  Hint", GOLD)
+		elif chapter == 0:
+			_prompt("A D  Move    SPACE  Jump    H  Hint", WHITE)
+			if visited == 0 and age - entered > 0.35:
+				_callout("Stand here", run.room.plates[0], 14)
+		else:
+			_prompt("H  Hint    ESC  Pause", WHITE)
+	elif not run.active:
+		_prompt("Move to wake your echo.    H  Hint", MINT)
+	elif (
+		run.room.clock_ride and not run.room.hand_waits and run.door_open
+		and run.time > 305 and run.floor_index == 0
+	):
+		_prompt("R  Retry     Your echo stays.", MINT)
 	else:
-		_prompt("E  Save echo    R  Retry    Backspace  Undo    H  Hint", WHITE)
+		_prompt("R  Retry    Backspace  Undo    H  Hint", WHITE)
 
 
 func _end_card() -> void:
@@ -458,12 +503,12 @@ func _echoes() -> void:
 			pose = signi(pose) * Recording.idle_pose(int(age * 60))
 		_actor(memory.feet[i], pose, true, winding)
 	for echo in run.history:
-		var i := echo.sample(tick)
-		if not run.active and echo.feet[i].distance_to(run.pos) < 65.0:
-			continue
-		_actor(echo.feet[i], echo.pose(tick), true, echo.switches[i] != 0)
+		# While the hand waits, show where the last toll caught each cat.
+		var sample_tick := tick if run.active else echo.feet.size() + int(age * 60)
+		var i := echo.sample(sample_tick)
+		_actor(echo.feet[i], echo.pose(sample_tick), true, echo.switches[i] != 0)
 		if run.room.solid_echoes:
-			_cap(run.echo_top(echo, tick) / GRID, ClockRun.ECHO_WIDTH)
+			_cap(run.echo_top(echo, sample_tick) / GRID, ClockRun.ECHO_WIDTH)
 
 
 func _draw() -> void:
@@ -484,7 +529,15 @@ func _draw() -> void:
 	if not reduced:
 		_draw_trail()
 	var pose := run.live_pose if run.active else run.facing * Recording.idle_pose(int((age - entered) * 60))
-	_actor(run.pos, pose, false, run.contacts != 0)
+	if handing_off and not run.active and not reduced:
+		var memory := run.history[-1]
+		var i := roundi(rewind_end * smoothstep(0.05, 1.0, resonance))
+		for j in range(i + 2, mini(i + 13, rewind_end), 2):
+			var spark := ((memory.feet[j] - Vector2(0, 18)) / GRID).round()
+			draw_rect(Rect2(spark, Vector2.ONE), GOLD)
+		_actor(memory.feet[i], memory.frames[i], false, memory.switches[i] != 0)
+	else:
+		_actor(run.pos, pose, false, run.contacts != 0)
 	draw_set_transform(Vector2.ZERO)
 	draw_rect(Rect2(0, 166, 320, 14), P[0])
 	if stopped:

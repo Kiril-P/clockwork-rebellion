@@ -40,6 +40,7 @@ static func idle_pose(tick: int) -> int:
 
 func pose(at: int) -> int:
 	var i := sample(at)
-	if at == i:
+	# The ladder stops the recording at the apex, right down to the pose.
+	if at == i or absi(frames[i]) in range(19, LAND):
 		return frames[i]
 	return signi(frames[i]) * idle_pose(at - frames.size())

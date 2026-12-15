@@ -11,6 +11,10 @@ var lift := Vector3.ZERO
 var low_stop := 0.0
 var door_mask := 0
 var hints: Array[String] = []
+# Number of strikes for each recording. Empty means the tower is silent.
+var bells: Array[int] = [2]
+var bell_zone := Rect2()
+var catch_jump := false
 var solid_echoes := false
 var clock_ride := false
 var hand_waits := false
@@ -36,7 +40,7 @@ static func tower(three_bells := false) -> Array[Chamber]:
 		Vector2(858, 362),
 		[Vector3(-10, 450, 546), Vector3(575, 362, 400)],
 		[Vector2(152, 450)],
-		"Stand on the left switch. Leave an echo there, then jump to the door."
+		"Stay on the left switch for two bells. Then jump right."
 	)
 	var weight := Chamber.new(
 		"The counterweight",
@@ -44,10 +48,11 @@ static func tower(three_bells := false) -> Array[Chamber]:
 		Vector2(861, 193),
 		[Vector3(-10, 450, 439), Vector3(732, 193, 246)],
 		[Vector2(90, 450)],
-		"Watch the lift when you leave the switch."
+		"The switch on the left wakes the bells."
 	)
-	weight.hints.append("Your echo can let go, too.")
-	weight.hints.append("Lower it. Step off. E saves both moves.")
+	weight.bells = [3]
+	weight.hints.append("Stay until the lift touches down. The third bell will bring you back.")
+	weight.hints.append("After the third bell, jump onto the lift as your echo lowers it.")
 	weight.lift = Vector3(510, 246, 165)
 	weight.low_stop = 446
 	weight.door_mask = 0
@@ -57,35 +62,39 @@ static func tower(three_bells := false) -> Array[Chamber]:
 		Vector2(857, 385),
 		[Vector3(-6, 451, 535), Vector3(298, 352, 166), Vector3(-8, 252, 268), Vector3(609, 385, 365)],
 		[Vector2(168, 451), Vector2(156, 252)],
-		"Leave one echo on each switch. Use the middle step to reach the upper one."
+		"Hold each switch for two bells. Use the middle step to reach the upper one."
 	)
+	duet.bells = [2, 2]
 	var shoulder := Chamber.new(
 		"On your shoulders",
 		Vector2(192, 450),
 		Vector2(862, 280),
 		[Vector3(-10, 450, 620), Vector3(642, 280, 340)],
 		[],
-		"Leave an echo near the edge. Jump onto its blue step, then jump to the door."
+		"Wait between the gold marks. Jump onto the blue line, then jump to the door."
 	)
 	shoulder.solid_echoes = true
+	shoulder.bell_zone = Rect2(501, 450, 109, 1)
 	var spire := Chamber.new(
 		"The echo ladder",
 		Vector2(783, 469),
 		Vector2(103, 175),
 		[Vector3(294, 469, 684), Vector3(-10, 175, 272)],
 		[],
-		"The blue line above an echo is solid."
+		"The gold marks on the floor are listening for a jump."
 	)
 	spire.solid_echoes = true
-	spire.hints.append("What if your foothold could jump?")
-	spire.hints.append("Jump near the edge. Even if you fall, E saves the jump. Ride it and leap left.")
+	spire.bell_zone = Rect2(294, 469, 159, 1)
+	spire.catch_jump = true
+	spire.hints.append("Jump from the gold marks. The second bell catches you in the air.")
+	spire.hints.append("Jump onto the blue line before your echo jumps. Ride it up and leap left.")
 	var minute := Chamber.new(
 		"The long hand",
 		Vector2(681, 447),
 		Vector2(108, 167),
 		[Vector3(372, 447, 606), Vector3(-8, 167, 248)],
 		[Vector2(833, 447)],
-		"Power the hand with an echo. Jump onto its tip below six, then ride it to the left balcony."
+		"Wait on the switch for two bells. Then catch the hand below six and ride left."
 	)
 	minute.clock_ride = true
 	var chime := Chamber.new(
@@ -96,7 +105,8 @@ static func tower(three_bells := false) -> Array[Chamber]:
 		[Vector2(123, 465), Vector2(78, 269)],
 		"The hand waits for both switches."
 	)
-	chime.hints.append("Use one echo twice. Where does it run?")
+	chime.bells = [1, 2]
+	chime.hints.append("One toll below. Two above. Where does your first echo run?")
 	chime.hints.append("Climb the first cat to the high switch. On lap three, jump off a running cat onto the hand.")
 	chime.solid_echoes = true
 	chime.clock_ride = true
@@ -110,6 +120,7 @@ static func tower(three_bells := false) -> Array[Chamber]:
 		"Keep the light on until the chain lets go."
 	)
 	return_room.rescue = true
+	return_room.bells = []
 	if three_bells:
 		return [weight, spire, chime]
 	return [entrance, weight, duet, shoulder, spire, minute, chime, return_room]

@@ -14,7 +14,7 @@ func _ready() -> void:
 		"full_revolution": full_revolution,
 		"stand_on_echo": stand_on_echo,
 		"echo_ladder": echo_ladder,
-		"missed_leap": missed_leap,
+		"running_leap": running_leap,
 		"parked_ladder": parked_ladder,
 		"clock_ride": clock_ride,
 		"solo_sprint": solo_sprint,
@@ -55,6 +55,8 @@ func travel(to_x: float, jump := false, frames := 100) -> void:
 		var distance := to_x - sim.pos.x
 		var axis := signf(distance) if absf(distance) > 9.0 else 0.0
 		sim.advance(axis, jump and i == 0, jump)
+		if not sim.active:
+			return
 		if i > 3 and axis == 0 and sim.velocity.x == 0 and sim.floor_index >= 0:
 			return
 
@@ -63,9 +65,11 @@ func first_echo() -> void:
 	sim = ClockRun.new(Chamber.tower()[0])
 	travel(152)
 	check(sim.door_open, "Switch must power door")
-	var recorded := sim.recording.feet.duplicate()
-	sim.rewind(true)
-	check(not sim.door_open and sim.history.size() == 1, "Rewind restores closed door")
+	wait_frames(60)
+	check(not sim.door_open and sim.history.size() == 1, "The second bell starts a new lap")
+	if sim.history.is_empty():
+		return
+	var recorded := sim.history[0].feet.duplicate()
 	wait_frames(31)
 	check(sim.time == 0, "Standstill must not waste a lap")
 	travel(487)
@@ -77,10 +81,12 @@ func first_echo() -> void:
 func counterweight() -> void:
 	sim = ClockRun.new(Chamber.tower()[1])
 	travel(90)
+	check(sim.strikes == 1, "The pressure plate should start the bells")
 	wait_frames(60)
-	check(sim.lift_y == sim.room.low_stop, "Lift must reach the ground")
-	travel(219)
-	sim.rewind(true)
+	check(sim.strikes == 2 and sim.lift_y == sim.room.low_stop, "The second bell marks a lowered lift")
+	check(sim.contacts == 0 and sim.velocity.y < 0, "The lift must bounce the cat clear of the switch")
+	wait_frames(40)
+	check(sim.history.size() == 1 and not sim.active, "The third bell saves the release without input")
 	travel(395)
 	wait_frames(62 - sim.time)
 	travel(586, true)
@@ -96,17 +102,17 @@ func solo_sprint() -> void:
 	# The old layout let the live cat beat the lift off its own switch.
 	sim = ClockRun.new(Chamber.tower()[1])
 	travel(90)
-	wait_frames(55)
+	wait_frames(28)
 	for i in 34:
 		sim.advance(1, false, false)
 	travel(586, true)
-	check(sim.floor_index != sim.room.stone.size(), "A solo sprint must miss the lift")
+	check(sim.history.is_empty() and sim.floor_index != sim.room.stone.size(), "A solo sprint must miss the lift")
 
 
 func tap_jump() -> void:
 	sim = ClockRun.new(Chamber.tower()[0])
 	travel(152)
-	sim.rewind(true)
+	wait_frames(60)
 	travel(492)
 	# A complete press and release between two frames is still a jump.
 	sim.advance(1, true, false)
@@ -118,23 +124,27 @@ func short_stop() -> void:
 	sim = ClockRun.new(Chamber.tower()[1])
 	travel(90)
 	travel(245)
-	check(not sim.keep_blocker().is_empty(), "A passing touch cannot lower the lift in time")
-	sim.rewind(true)
-	check(sim.history.is_empty(), "Do not spend a slot on a lift that cannot be reached")
+	wait_frames(104)
+	check(sim.history.is_empty() and sim.strikes == 0, "A passing touch must cancel the count")
 	travel(90)
-	wait_frames(55)
-	check(not sim.keep_blocker().is_empty(), "The recorded lift must come back up")
-	travel(224)
-	check(sim.keep_blocker().is_empty(), "Holding to the bottom then releasing should suffice")
+	wait_frames(99)
+	check(sim.history.size() == 1, "Returning to the plate should restart the count")
+	if sim.history.is_empty():
+		return
+	var echo := sim.history[0]
+	check(1 in echo.switches and echo.switches[-1] == 0, "The echo must record a real release")
+	travel(395)
+	wait_frames(echo.feet.size() + 80 - sim.time)
+	check(sim.powered == 0 and sim.lift_y == sim.room.lift.y, "The replay must let the lift rise")
 
 
 func late_hand() -> void:
 	sim = ClockRun.new(Chamber.tower()[5])
 	travel(833)
-	sim.rewind(true)
+	wait_frames(60)
 	travel(480)
 	wait_frames(350 - sim.time)
-	sim.rewind(false)
+	sim.retry()
 	check(sim.history.size() == 1, "Keep the work that powered the hand on retry")
 	travel(480)
 	wait_frames(300 - sim.time)
@@ -145,12 +155,12 @@ func late_hand() -> void:
 func two_copies() -> void:
 	sim = ClockRun.new(Chamber.tower()[2])
 	travel(168)
-	sim.rewind(true)
+	wait_frames(60)
 	travel(401, true)
 	check(sim.floor_index == 1, "Must land on middle ledge")
 	travel(156, true)
 	check(sim.powered == 3, "Both switches must be reachable")
-	sim.rewind(true)
+	wait_frames(60)
 	travel(478)
 	travel(812, true)
 	travel(860)
@@ -160,7 +170,7 @@ func two_copies() -> void:
 func stand_on_echo() -> void:
 	sim = ClockRun.new(Chamber.tower()[3])
 	travel(539)
-	sim.rewind(true)
+	wait_frames(60)
 	travel(397)
 	travel(538, true)
 	check(sim.floor_index == 2, "Must land on the recording")
@@ -175,7 +185,7 @@ func echo_ladder() -> void:
 	wait_frames(34)
 	var launch := sim.time
 	travel(352, true)
-	sim.rewind(true)
+	check(sim.history.size() == 1, "Catch the jump at the apex")
 	travel(482)
 	travel(352, true)
 	check(sim.floor_index == 2, "Land on the helper before its jump")
@@ -185,42 +195,36 @@ func echo_ladder() -> void:
 	check(sim.finished and sim.history.size() == 1, "Leap from a rising echo")
 
 
-func missed_leap() -> void:
+func running_leap() -> void:
 	sim = ClockRun.new(Chamber.tower(true)[1])
 	for i in 156:
 		sim.advance(-1, i == 86, i >= 86)
 		if not sim.active:
 			break
-	check(sim.missed_jump != null and sim.history.is_empty(), "A fall must offer a choice without spending a slot")
+	check(sim.history.size() == 1, "The bell must catch a running jump before the fall")
 	wait_frames(60)
-	sim.rewind(true)
-	for i in 106:
+	for i in 156:
 		sim.advance(-1, i == 41, i >= 41)
-	check(sim.floor_index == 2, "Ride the failed jump across the gap")
+	check(sim.floor_index == 2, "Stay aboard when the echo stops, even with left held")
 	travel(103, true)
-	check(sim.finished, "The failed attempt must be a usable solution")
+	check(sim.finished, "The running leap must be a usable solution")
 
 
 func parked_ladder() -> void:
 	sim = ClockRun.new(Chamber.tower()[4])
 	travel(352)
-	sim.rewind(true)
-	travel(482)
-	travel(352, true)
-	sim.rewind(true)
-	travel(480)
-	travel(352, true)
-	travel(352, true)
-	check(sim.floor_index == 3, "Stack the two recordings")
-	travel(166, true)
-	travel(94)
-	check(not sim.finished and sim.floor_index != 1, "Two parked cats should fall short")
+	wait_frames(180)
+	check(sim.history.is_empty(), "A stationary cat cannot trigger the jump bell")
+	sim.retry()
+	for i in 78:
+		sim.advance(-1, i == 48, i >= 48)
+	check(sim.history.is_empty() and sim.strikes == 0, "Crossing the marks midair cannot ring both bells")
 
 
 func clock_ride() -> void:
 	sim = ClockRun.new(Chamber.tower()[5])
 	travel(833)
-	sim.rewind(true)
+	wait_frames(60)
 	travel(495)
 	wait_frames(265 - sim.time)
 	travel(495, true)
@@ -234,19 +238,21 @@ func clock_ride() -> void:
 func returning_hand() -> void:
 	sim = ClockRun.new(Chamber.tower(true)[2])
 	travel(123, false, 150)
-	sim.rewind(true)
+	check(sim.history.size() == 1 and not sim.active, "The low switch answers on the first strike")
 	travel(123, false, 150)
+	wait_frames(60)
+	check(sim.history.size() == 1 and sim.strikes == 0, "A held switch cannot claim the second echo")
 	travel(123, true)
 	check(sim.floor_index == 3, "The lower helper must also support a climber")
 	travel(78, true)
 	check(sim.contacts == 2, "Reach the second contact")
-	sim.rewind(true)
+	wait_frames(60)
 	for i in 54:
 		sim.advance(-1, i == 10, i >= 10)
 	check(sim.floor_index in [3, 4], "Following a running echo should keep you aboard")
 	travel(595, true)
 	check(sim.floor_index == 5 and not sim.door_open, "Board the hand before both switches light")
-	wait_frames(272 - sim.time)
+	wait_frames(342 - sim.time)
 	check(sim.floor_index == 5 and sim.door_open, "Both helpers must lift the rider")
 	travel(811, true)
 	travel(855)
@@ -256,10 +262,11 @@ func returning_hand() -> void:
 func rescue() -> void:
 	var tower := Chamber.tower()
 	sim = ClockRun.new(tower[0])
-	travel(152, true)
+	travel(315, true)
 	# Include a landing and a blink. Losing either pose must not replace the first route.
 	wait_frames(180 - sim.time)
-	sim.rewind(true)
+	travel(152)
+	wait_frames(60)
 	travel(487)
 	wait_frames(180 - sim.time)
 	travel(857, true)
@@ -278,7 +285,7 @@ func rescue() -> void:
 	)
 	sim = ClockRun.new(tower[7], after.first)
 	travel(716)
-	wait_frames(240)
+	wait_frames(360)
 	check(sim.freed and sim.door_open, "Hold the door for the first recording")
 	travel(424, true)
 	travel(365)
@@ -301,10 +308,10 @@ func recovery() -> void:
 func clean_retry() -> void:
 	sim = ClockRun.new(Chamber.tower()[0])
 	travel(468)
-	sim.rewind(true)
+	sim.retry()
 	check(sim.history.is_empty(), "An empty route must not use a slot")
 	travel(152)
-	sim.rewind(true)
+	wait_frames(60)
 	travel(565)
 	wait_frames(38)
 	check(sim.history.size() == 1 and not sim.active, "Falling preserves recorded work")
@@ -314,11 +321,13 @@ func clean_retry() -> void:
 
 func full_revolution() -> void:
 	sim = ClockRun.new(Chamber.tower()[0])
-	travel(152)
+	travel(420)
 	wait_frames(Recording.LENGTH - sim.time)
-	check(sim.time == 600 and sim.history.is_empty(), "Last tick of the first lap")
+	check(sim.time == 600 and sim.history.is_empty(), "An unclaimed lap lasts one revolution")
 	wait_frames(1)
-	check(sim.history.size() == 1, "A full lap should save the helper")
+	check(not sim.active and sim.history.is_empty(), "Running out of time must not invent an echo")
+	travel(152)
+	wait_frames(60)
 	travel(432)
 	wait_frames(100)
-	check(sim.door_open, "Echo should have reached the switch")
+	check(sim.door_open, "The bells should work normally on the next lap")

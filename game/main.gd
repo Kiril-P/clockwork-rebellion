@@ -12,13 +12,13 @@ var transition := 0
 var save := Keepsake.new()
 var file: String
 var ending := false
-var still_frames := 0
+var pendulum := 1
 var carried_axis := 0
 
 
 func _ready() -> void:
 	add_to_group("kit_sim")
-	Kit.sim_version = 4
+	Kit.sim_version = 5
 	view = TowerView.new()
 	add_child(sound)
 	add_child(view)
@@ -52,7 +52,6 @@ func _begin_lap(index: int, lap: ClockRun) -> void:
 	ending = false
 	view.ending = false
 	view.stopped = false
-	still_frames = 0
 	wait_for_input()
 	view.show_room(run, index)
 	run.rewound.connect(wait_for_input)
@@ -68,7 +67,10 @@ func wait_for_input() -> void:
 
 
 func kit_checksum() -> int:
-	return hash([room_index, run.time, run.pos, run.velocity, run.powered, run.lift_y, run.history.size()])
+	return hash([
+		room_index, run.time, run.pos, run.velocity, run.powered,
+		run.lift_y, run.history.size(), run.strikes, run.struck_at
+	])
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -111,13 +113,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			run.undo()
 			view.flash("Last echo removed")
 	elif key == KEY_R:
-		run.rewind(false)
-	elif key == KEY_E:
-		var reason := run.keep_blocker()
-		if reason.is_empty():
-			run.rewind(true)
-		else:
-			view.flash(reason)
+		run.retry()
 	elif key in [KEY_SPACE, KEY_UP, KEY_W]:
 		jump_queued = true
 	view.queue_redraw()
@@ -139,6 +135,11 @@ func _physics_process(dt: float) -> void:
 			sound.music.stop()
 		view.queue_redraw()
 		return
+	# The pendulum runs through a handoff, even while the next lap waits.
+	if not run.freed:
+		if pendulum == 0 or pendulum == ClockRun.BEAT:
+			sound.play("tick" if pendulum == 0 else "tock")
+		pendulum = (pendulum + 1) % (2 * ClockRun.BEAT)
 	if transition > 0:
 		transition -= 1
 		view.blackout = clampf((25 - transition) / 22.0, 0.0, 1.0)
@@ -160,12 +161,6 @@ func _physics_process(dt: float) -> void:
 		var held := Input.is_key_pressed(KEY_SPACE) or Input.is_key_pressed(KEY_UP) or Input.is_key_pressed(KEY_W)
 		if not sound.music.playing and not run.freed and (axis != 0 or jump_queued):
 			sound.music.play()
-		if not run.active and not jump_queued and axis == 0:
-			still_frames += 1
-			if still_frames % 50 == 0:
-				sound.play("tick" if still_frames % 100 == 0 else "tock")
-		else:
-			still_frames = 0
 		run.advance(axis, jump_queued, held)
 		jump_queued = false
 		if run.freed and sound.music.playing:
