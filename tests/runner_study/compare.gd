@@ -1,7 +1,7 @@
 extends "res://game/main.gd"
 
 const Preview := preload("res://tests/runner_study/runner_view.gd")
-const DUET := 2
+const DUET := 3
 
 
 func _ready() -> void:

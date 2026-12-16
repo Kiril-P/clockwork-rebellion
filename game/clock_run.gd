@@ -26,6 +26,7 @@ signal rewound
 var room: Chamber
 var history: Array[Recording] = []
 var recording := Recording.new()
+var last_take: Recording
 var strikes := 0
 var struck_at := 0
 var pos: Vector2
@@ -35,6 +36,7 @@ var floor_index := -1
 var surfaces: Array[Vector3]
 var last_surfaces: Array[Vector3]
 var hand_step := 0
+var lift_x := 0.0
 var lift_y := 0.0
 var lift_stop := 0
 var reached_bottom := false
@@ -80,6 +82,9 @@ func reset_lap() -> void:
 	if room.stack_ride and history.size() == 1:
 		floor_index = room.jump_floor
 		pos.x = room.middle_start_x
+	if room.backwards and not history.is_empty():
+		floor_index = 1
+		pos.x = history[0].feet[0].x
 	if floor_index > 0:
 		pos.y = room.stone[floor_index].y
 	velocity = Vector2.ZERO
@@ -89,6 +94,7 @@ func reset_lap() -> void:
 	active = false
 	finished = false
 	hand_step = 0
+	lift_x = room.lift.x
 	lift_y = room.lift.y
 	lift_stop = 0
 	reached_bottom = false
@@ -97,7 +103,7 @@ func reset_lap() -> void:
 	ride_axis = 0.0
 	contacts = 0
 	powered = 0
-	door_open = room.door_mask == 0 and not room.stack_ride
+	door_open = room.door_mask == 0 and not room.stack_ride and not room.backwards
 	coyote = 0
 	last_ground = pos
 	jump_buffer = 0
@@ -128,6 +134,12 @@ func bell_count() -> int:
 	return room.bells[history.size()]
 
 
+func gold_strip() -> Rect2:
+	if not history.is_empty() and room.follow_up.has_area():
+		return room.follow_up
+	return room.bell_zone
+
+
 func _bell_trigger(jumped: bool) -> bool:
 	if room.stack_ride and not history.is_empty():
 		return riding_stack() and frame_index() >= history[0].takeoff
@@ -136,7 +148,7 @@ func _bell_trigger(jumped: bool) -> bool:
 		# just after stepping over its edge.
 		if strikes > 0:
 			return true
-		return jumped and room.bell_zone.grow_individual(FOOT, 0, FOOT, 0).has_point(last_ground)
+		return jumped and gold_strip().grow_individual(FOOT, 0, FOOT, 0).has_point(last_ground)
 	if room.bell_zone.has_area():
 		return floor_index == 0 and room.bell_zone.has_point(pos)
 	if room.lift.z > 0 and strikes == 2:
@@ -169,7 +181,7 @@ func _ring_bells(jumped: bool) -> void:
 	strikes += 1
 	if room.stack_ride and history.is_empty() and strikes == 1:
 		recording.takeoff = frame_index()
-	if room.lift.z > 0 and strikes == 2:
+	if room.lift.z > 0 and strikes == 2 and total == 3:
 		# The descending weight kicks the live cat off its plate. On the
 		# next lap the recorded jump releases the rider's lift.
 		velocity.y = -JUMP
@@ -179,7 +191,8 @@ func _ring_bells(jumped: bool) -> void:
 	if strikes < total:
 		cue.emit("toll" if strikes == 1 else "answer")
 		return
-	history.append(recording)
+	last_take = recording
+	history.append(recording.playback(room.backwards, room.mirror))
 	reset_lap()
 	cue.emit("handoff")
 	rewound.emit()
@@ -201,11 +214,13 @@ func hand_at(tick: int) -> Vector2:
 		# The two plates wind the hand from half past four up to three.
 		var angle := (PI / 4) * (1.0 - float(hand_step) / HAND_SWING)
 		return HAND_AXLE + Vector2.RIGHT.rotated(angle) * HAND_RADIUS
-	return HAND_AXLE + Vector2.UP.rotated(TAU * tick / Recording.LENGTH) * HAND_RADIUS
+	var phase := room.hand_offset + room.hand_direction * tick
+	return HAND_AXLE + Vector2.UP.rotated(TAU * phase / Recording.LENGTH) * HAND_RADIUS
 
 
 func riding_stack() -> bool:
-	return not history.is_empty() and floor_index == room.stone.size() + history.size() - 1
+	var first := room.stone.size() + int(room.lift.z > 0)
+	return not history.is_empty() and floor_index == first + history.size() - 1
 
 
 func echo_feet(echo: Recording, tick: int) -> Vector2:
@@ -235,7 +250,7 @@ func can_ride(echo: Recording, tick: int) -> bool:
 func _surfaces(tick: int) -> Array[Vector3]:
 	var platforms := room.stone.duplicate()
 	if room.lift.z > 0.0:
-		platforms.append(Vector3(room.lift.x, lift_y, room.lift.z))
+		platforms.append(Vector3(lift_x, lift_y, room.lift.z))
 	if room.solid_echoes:
 		for echo in history:
 			if not can_ride(echo, tick):
@@ -252,7 +267,16 @@ func _carry() -> float:
 	last_surfaces = surfaces
 	if room.hand_waits:
 		hand_step = clampi(hand_step + (1 if door_open else -1), 0, HAND_SWING)
-	if room.lift.z > 0:
+	if room.ferry_stop > 0:
+		var old_x := lift_x
+		var destination := room.ferry_stop if powered & 1 else room.lift.x
+		var speed := absf(room.ferry_stop - room.lift.x) / (BEAT * 2)
+		if room.ferry_stop < room.lift.x and powered & 1:
+			speed *= 2.0
+		lift_x = move_toward(lift_x, destination, speed)
+		if lift_x == destination and lift_x != old_x:
+			cue.emit("lift")
+	elif room.lift.z > 0:
 		var before := lift_y
 		if powered & 1:
 			lift_stop = 32
@@ -347,12 +371,14 @@ func _move(axis: float, jump: bool, held: bool, carried_x: float) -> bool:
 				floor_index = i
 				pos.y = ledge.y
 		if floor_index >= 0 and not _missed_catch():
-			if was_airborne and room.catch_jump and riding_stack():
+			if was_airborne and room.ferry_stop > 0 and floor_index == room.stone.size():
+				ride_axis = axis
+			elif was_airborne and room.catch_jump and riding_stack():
 				ride_axis = axis
 				if room.lower_runway:
 					cue.emit("high")
 			if was_airborne and velocity.y > 170.0:
-				var support := floor_index - room.stone.size()
+				var support := floor_index - room.stone.size() - int(room.lift.z > 0)
 				var on_echo := room.solid_echoes and support >= 0 and support < history.size()
 				cue.emit("spring" if on_echo else "land")
 			velocity.y = 0
@@ -449,7 +475,9 @@ func advance(axis: float, jump: bool, held: bool) -> void:
 			elif room.rescue or (contacts & bit) == 0:
 				cue.emit("low" if i == 0 else "high")
 	var unlocked := _free_winder() if room.rescue else (powered & room.door_mask) == room.door_mask
-	if room.stack_ride:
+	if room.backwards:
+		unlocked = not history.is_empty()
+	elif room.stack_ride:
 		unlocked = door_open or (history.size() == 2 and riding_stack() and time == history[0].takeoff)
 		if unlocked and not door_open:
 			cue.emit("spring")

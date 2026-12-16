@@ -92,7 +92,7 @@ func effect(name: String) -> void:
 	if name == "rewind":
 		snap_at = (run.pos / GRID).round()
 	elif handing_off:
-		rewind_path = run.history[-1]
+		rewind_path = run.last_take
 	elif name == "fall" and not run.recording.feet.is_empty():
 		rewind_path = run.recording
 		if run.room.stack_ride and not run.door_open and not run.history.is_empty():
@@ -310,6 +310,23 @@ func _cap(center: Vector2, width: float, lit := true) -> void:
 
 func _lift() -> void:
 	var lift := run.room.lift
+	if run.room.ferry_stop > 0:
+		var y := roundf(lift.y / GRID) + 7
+		var left := Vector2(roundf((lift.x + lift.z / 2) / GRID), y)
+		var right := Vector2(roundf((run.room.ferry_stop + lift.z / 2) / GRID), y)
+		draw_line(left, right, P[0], 3)
+		draw_dashed_line(left, right, MINT if run.powered & 1 else P[9], 1, 3)
+		for point in [left, right]:
+			draw_circle(point, 4, P[0])
+			draw_circle(point, 3, P[9])
+			draw_circle(point, 1, GOLD)
+	else:
+		_guides(lift)
+	_stone(Vector3(run.lift_x, run.lift_y, lift.z))
+	_cap(Vector2(run.lift_x + lift.z / 2, run.lift_y) / GRID, lift.z)
+
+
+func _guides(lift: Vector3) -> void:
 	var top := roundf(lift.y / GRID)
 	var base := roundf(run.room.low_stop / GRID)
 	for x in [roundf(lift.x / GRID) + 3, roundf((lift.x + lift.z) / GRID) - 3]:
@@ -320,9 +337,6 @@ func _lift() -> void:
 		draw_circle(Vector2(x, top), 5, P[0])
 		draw_circle(Vector2(x, top), 4, P[10])
 		draw_circle(Vector2(x, top), 2, P[8])
-	_stone(Vector3(lift.x, run.lift_y, lift.z))
-	var center := Vector2(lift.x + lift.z / 2, run.lift_y) / GRID
-	_cap(center, lift.z)
 
 
 func _chain() -> void:
@@ -350,7 +364,11 @@ func _circuit(index: int, pad: Vector2, door: Vector2, powered: bool) -> void:
 	var elbow := Vector2(198 - index * 6, 164 - index * 24)
 	var line := PackedVector2Array([pad + Vector2(0, 8)])
 	# Route the riser through the open shaft beside each landing.
-	if run.room.lift.z > 0:
+	if index == 0 and run.room.ferry_stop > 0:
+		var lift := run.room.lift
+		socket = Vector2(roundf((lift.x + lift.z / 2) / GRID), roundf(lift.y / GRID) + 7)
+		elbow.x = socket.x
+	elif run.room.lift.z > 0 and index == 0:
 		socket = Vector2(roundf(run.room.lift.x / GRID) + 3, roundf(run.lift_y / GRID) + 6)
 		elbow.x = socket.x - 9
 	elif run.room.clock_ride:
@@ -410,7 +428,7 @@ func _machines() -> void:
 	for ledge in run.room.stone:
 		_stone(ledge)
 	if run.room.bell_zone.has_area() and run.bell_count():
-		var zone := run.room.bell_zone
+		var zone := run.gold_strip()
 		var left := (zone.position / GRID).round()
 		var width := roundf(zone.size.x / GRID)
 		if run.room.lower_runway:
@@ -570,7 +588,7 @@ func _hud() -> void:
 		_prompt("Move to wake your echo.    H  Hint", MINT)
 	elif (
 		run.room.clock_ride and not run.room.hand_waits and run.door_open
-		and run.time > 305 and run.floor_index == 0
+		and run.time > absi(Recording.LENGTH / 2 - run.room.hand_offset) + 22 and run.floor_index == 0
 	):
 		_prompt("R  Retry     Your echo stays.", MINT)
 	else:
@@ -663,7 +681,7 @@ func _echoes() -> void:
 		# While the hand waits, show where the last toll caught each cat.
 		var sample_tick := tick if run.active else echo.feet.size() + int(age * 60)
 		# In Three High you need to see who is about to run underneath you.
-		var ready := run.room.stack_ride and not run.active and not handing_off
+		var ready := (run.room.stack_ride or run.room.backwards) and not run.active and not handing_off
 		if ready:
 			sample_tick = 0
 		var i := echo.sample(sample_tick)
@@ -717,7 +735,7 @@ func _draw() -> void:
 			var spark := ((memory.feet[j] - Vector2(0, 18)) / GRID).round()
 			draw_rect(Rect2(spark, Vector2.ONE), GOLD)
 		var back := memory.feet[i]
-		if handing_off and (run.room.lower_runway or run.room.stack_ride):
+		if handing_off and (run.room.lower_runway or run.room.stack_ride or run.room.backwards):
 			back = back.lerp(run.pos, 1.0 - smoothstep(0.0, 0.4, resonance))
 		_actor(back, memory.frames[i], false, memory.switches[i] != 0)
 	else:

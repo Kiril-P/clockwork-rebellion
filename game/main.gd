@@ -21,7 +21,7 @@ var last_direction := 0
 
 func _ready() -> void:
 	add_to_group("kit_sim")
-	Kit.sim_version = 9
+	Kit.sim_version = 10
 	view = TowerView.new()
 	add_child(sound)
 	add_child(view)
@@ -42,7 +42,7 @@ func _ready() -> void:
 
 
 func checkpoint() -> void:
-	save.write_to(file)
+	save.write_to(file, tower)
 
 
 func _notification(what: int) -> void:
@@ -83,6 +83,7 @@ func _begin_lap(index: int, lap: ClockRun) -> void:
 	run.rewound.connect(wait_for_input)
 	run.cue.connect(view.effect)
 	run.cue.connect(sound.play)
+	sound.wind(index if route == Route.STORY else 0)
 	sound.pause_room(false)
 	transition = 0
 
@@ -119,6 +120,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if not event.pressed or event.echo or transition > 0:
 		return
 	var key: int = event.keycode
+	var action := save.keys.action_for(key)
 	if key == KEY_F11 or (key == KEY_ENTER and event.alt_pressed):
 		var windowed := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_WINDOWED
 		DisplayServer.window_set_mode(
@@ -130,49 +132,49 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		checkpoint()
 	elif key == KEY_T:
 		save.quiet = not save.quiet
+		sound.refresh()
 		checkpoint()
 		view.flash("Quiet ticking" if save.quiet else "Normal ticking")
 	elif key == KEY_V:
 		save.reduced = not save.reduced
 		checkpoint()
 	elif view.opening or ending:
-		if key in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER] or (ending and key == KEY_R):
+		if key in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER] or (ending and action == TowerKeys.Action.RETRY):
 			_turn_page()
 	elif key == KEY_ESCAPE:
 		_pause(not view.stopped)
 	elif view.stopped:
-		if key == KEY_R:
+		if action == TowerKeys.Action.RETRY:
 			view.stopped = false
 			enter(room_index)
-	elif key == KEY_H:
+	elif action == TowerKeys.Action.HINT:
 		view.next_hint()
-	elif key == KEY_BACKSPACE:
+	elif action == TowerKeys.Action.UNDO:
 		if not run.history.is_empty():
 			run.undo()
 			view.flash("Last echo removed")
-	elif key == KEY_R:
+	elif action == TowerKeys.Action.RETRY:
 		run.retry()
 		# Manual retry is deliberate. Keep steering if the key is held.
 		waiting_for_press = false
-	elif key in [KEY_LEFT, KEY_A, KEY_RIGHT, KEY_D]:
-		last_direction = -1 if key in [KEY_LEFT, KEY_A] else 1
+	elif action in [TowerKeys.Action.LEFT, TowerKeys.Action.RIGHT]:
+		last_direction = -1 if action == TowerKeys.Action.LEFT else 1
 		waiting_for_press = false
-	elif key in [KEY_SPACE, KEY_UP, KEY_W]:
+	elif action == TowerKeys.Action.JUMP:
 		jump_queued = true
 		waiting_for_press = false
 	view.queue_redraw()
 
 
 func movement() -> int:
-	var right := Input.is_key_pressed(KEY_RIGHT) or Input.is_key_pressed(KEY_D)
-	var left := Input.is_key_pressed(KEY_LEFT) or Input.is_key_pressed(KEY_A)
+	var right := save.keys.pressed(TowerKeys.Action.RIGHT)
+	var left := save.keys.pressed(TowerKeys.Action.LEFT)
 	return last_direction if right and left else int(right) - int(left)
 
 
 func _tick() -> void:
-	if pendulum == 0 or pendulum == ClockRun.BEAT:
-		sound.play("tick" if pendulum == 0 else "tock")
-	pendulum = (pendulum + 1) % (2 * ClockRun.BEAT)
+	sound.pulse(pendulum)
+	pendulum = (pendulum + 1) % (8 * ClockRun.BEAT)
 
 
 func _physics_process(dt: float) -> void:
@@ -182,6 +184,8 @@ func _physics_process(dt: float) -> void:
 		view.coda_time += dt
 		if view.coda_time >= TowerView.LAST_TICK:
 			if route == Route.STORY:
+				if view.coda_time - dt < TowerView.LAST_TICK:
+					sound.wind(0)
 				_tick()
 			elif view.coda_time - dt < TowerView.LAST_TICK:
 				sound.play("high")
@@ -208,14 +212,16 @@ func _physics_process(dt: float) -> void:
 				enter(room_index + 1)
 	else:
 		var axis := 0 if waiting_for_press else movement()
-		var held := Input.is_key_pressed(KEY_SPACE) or Input.is_key_pressed(KEY_UP) or Input.is_key_pressed(KEY_W)
+		var held := save.keys.pressed(TowerKeys.Action.JUMP)
 		if not sound.music.playing and not run.freed and (axis != 0 or jump_queued):
 			sound.music.play()
 		run.advance(axis, jump_queued, held)
 		jump_queued = false
-		if run.freed and sound.music.playing:
-			sound.music.stop()
+		if run.freed and not sound.silent:
+			sound.stop_all()
 		if run.finished:
+			if run.room.title not in save.cleared:
+				save.cleared.append(run.room.title)
 			if room_index == 0:
 				save.first = run.first_helper()
 			save.next_room = (room_index + 1) % tower.size()

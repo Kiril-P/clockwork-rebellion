@@ -23,6 +23,8 @@ func _ready() -> void:
 		"rising_catch": rising_catch,
 		"three_high": three_high,
 		"old_checkpoints": old_checkpoints,
+		"return_ferry": return_ferry,
+		"crossing": crossing,
 		"rescue": rescue,
 		"recovery": recovery,
 		"tap_jump": tap_jump,
@@ -84,7 +86,7 @@ func first_echo() -> void:
 
 
 func counterweight() -> void:
-	sim = ClockRun.new(Chamber.tower()[1])
+	sim = ClockRun.new(Chamber.tower()[2])
 	travel(90)
 	check(sim.strikes == 1, "The pressure plate should start the bells")
 	wait_frames(60)
@@ -105,7 +107,7 @@ func counterweight() -> void:
 
 func solo_sprint() -> void:
 	# The old layout let the live cat beat the lift off its own switch.
-	sim = ClockRun.new(Chamber.tower()[1])
+	sim = ClockRun.new(Chamber.tower()[2])
 	travel(90)
 	wait_frames(28)
 	for i in 34:
@@ -144,7 +146,7 @@ func air_control() -> void:
 
 
 func short_stop() -> void:
-	sim = ClockRun.new(Chamber.tower()[1])
+	sim = ClockRun.new(Chamber.tower()[2])
 	travel(90)
 	travel(245)
 	wait_frames(104)
@@ -162,21 +164,21 @@ func short_stop() -> void:
 
 
 func late_hand() -> void:
-	sim = ClockRun.new(Chamber.tower()[7])
+	sim = ClockRun.new(Chamber.tower()[12])
 	travel(833)
 	wait_frames(60)
 	travel(480)
-	wait_frames(350 - sim.time)
+	wait_frames(200 - sim.time)
 	sim.retry()
 	check(sim.history.size() == 1, "Keep the work that powered the hand on retry")
 	travel(480)
-	wait_frames(300 - sim.time)
+	wait_frames(150 - sim.time)
 	travel(480, true)
-	check(sim.floor_index == sim.room.stone.size(), "A jump on the sixth tick must catch the hand")
+	check(sim.floor_index == sim.room.stone.size(), "A jump on the third tick must catch the hand")
 
 
 func two_copies() -> void:
-	sim = ClockRun.new(Chamber.tower()[2])
+	sim = ClockRun.new(Chamber.tower()[3])
 	travel(168)
 	wait_frames(60)
 	travel(401, true)
@@ -191,7 +193,7 @@ func two_copies() -> void:
 
 
 func stand_on_echo() -> void:
-	sim = ClockRun.new(Chamber.tower()[3])
+	sim = ClockRun.new(Chamber.tower()[1])
 	travel(539)
 	wait_frames(60)
 	travel(397)
@@ -234,7 +236,7 @@ func running_leap() -> void:
 
 
 func parked_ladder() -> void:
-	sim = ClockRun.new(Chamber.tower()[4])
+	sim = ClockRun.new(Chamber.tower()[6])
 	travel(352)
 	wait_frames(180)
 	check(sim.history.is_empty(), "A stationary cat cannot trigger the jump bell")
@@ -245,14 +247,14 @@ func parked_ladder() -> void:
 
 
 func clock_ride() -> void:
-	sim = ClockRun.new(Chamber.tower()[7])
+	sim = ClockRun.new(Chamber.tower()[12])
 	travel(833)
 	wait_frames(60)
 	travel(495)
-	wait_frames(265 - sim.time)
+	wait_frames(115 - sim.time)
 	travel(495, true)
 	check(sim.floor_index == 2, "Stand on the hand below the dial")
-	wait_frames(439 - sim.time)
+	wait_frames(289 - sim.time)
 	travel(181, true)
 	travel(105)
 	check(sim.finished, "Reach the west door from the hand")
@@ -283,7 +285,7 @@ func returning_hand() -> void:
 
 
 func midair_rescue() -> void:
-	sim = ClockRun.new(Chamber.tower()[5])
+	sim = ClockRun.new(Chamber.tower()[7])
 	for i in 96:
 		sim.advance(1, i == 64, i >= 64)
 		if not sim.active:
@@ -327,7 +329,7 @@ func rising_catch() -> void:
 
 
 func three_high() -> void:
-	sim = ClockRun.new(Chamber.tower()[6])
+	sim = ClockRun.new(Chamber.tower()[9])
 	for i in 115:
 		sim.advance(1, i == 72, false)
 		if not sim.active:
@@ -365,14 +367,51 @@ func three_high() -> void:
 	check(sim.history.size() == 1 and sim.floor_index == 1, "Undo brings the middle rider back")
 
 
+func return_ferry() -> void:
+	sim = ClockRun.new(Chamber.tower()[14])
+	travel(60)
+	wait_frames(60)
+	for lap in 2:
+		travel(415, true)
+		check(sim.floor_index == 3, "Catch the outward ferry")
+		wait_frames(126 - sim.time)
+		travel(744, true)
+		if lap == 0:
+			check(sim.history.size() == 2, "Keep the ferry driver and the far switch")
+	check(sim.door_open, "Both cats should hold the door")
+	travel(744, true)
+	check(sim.riding_stack(), "Board the far cat when the ferry arrives again")
+	travel(534, true)
+	travel(462)
+	check(sim.finished, "Leap back to the middle door")
+
+
+func crossing() -> void:
+	sim = ClockRun.new(Chamber.tower()[21])
+	travel(168)
+	wait_frames(60)
+	check(sim.pos.x > 755 and sim.pos.y == 465, "Meet the reversed fall across the glass")
+	sim.advance(0, true, true)
+	check(sim.powered == 0, "A reflection cannot ring the distant switch again")
+	wait_frames(171)
+	check(sim.riding_stack() and sim.pos.y < 170, "Ride the reflection back to the balcony")
+	travel(165, true)
+	travel(105)
+	check(sim.finished, "Jump off the rising reflection and reach the door")
+	sim.undo()
+	check(sim.pos == sim.room.start and not sim.door_open, "Unwind both transformations on undo")
+
+
 func old_checkpoints() -> void:
 	var tower := Chamber.tower()
 	sim = ClockRun.new(tower[0])
 	var path := "user://old-tower-%d.sav" % OS.get_process_id()
 	var titles := ["The echo ladder", "The long hand", "The last chime", "The winder"]
-	for version in [1, 2]:
+	for version in [1, 2, 3]:
 		if version == 2:
 			titles.insert(1, "Rescue")
+		elif version == 3:
+			titles.insert(2, "Three high")
 		for i in titles.size():
 			var file := FileAccess.open(path, FileAccess.WRITE)
 			file.store_var({"version": version, "room": i + 4, "quiet": true})

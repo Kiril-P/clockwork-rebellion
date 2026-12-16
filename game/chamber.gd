@@ -1,14 +1,24 @@
 class_name Chamber
 extends RefCounted
 
+const FLOORS := ["The Gatehouse", "The Belfry", "The Orrery", "The Glassworks"]
+const ROOMS_PER_FLOOR := 6
+
 # Platforms are one-way surfaces, stored as (left, top, width).
 var title: String
 var start: Vector2
 var exit: Vector2
 var stone: Array[Vector3]
 var plates: Array[Vector2]
+# A moving platform has a rest position and a powered stop.
 var lift := Vector3.ZERO
 var low_stop := 0.0
+var ferry_stop := 0.0
+var backwards := false
+var mirror := false
+var follow_up := Rect2()
+var hand_offset := 0
+var hand_direction := 1
 var door_mask := 0
 var hints: Array[String] = []
 # Number of strikes for each recording. Empty means the tower is silent.
@@ -80,6 +90,16 @@ static func three_high() -> Chamber:
 
 
 static func tower(three_bells := false) -> Array[Chamber]:
+	var rooms := _gatehouse()
+	rooms.append_array(_belfry())
+	rooms.append_array(_orrery())
+	rooms.append_array(_glassworks(rooms[0]))
+	if three_bells:
+		return [rooms[2], rooms[6], rooms[22]]
+	return rooms
+
+
+static func _gatehouse() -> Array[Chamber]:
 	var entrance := Chamber.new(
 		"The first echo",
 		Vector2(365, 450),
@@ -90,6 +110,20 @@ static func tower(three_bells := false) -> Array[Chamber]:
 	)
 	entrance.hints.append("Stay on the switch for two bells.")
 	entrance.hints.append("Your echo holds it. Run right and jump.")
+
+	var shoulder := Chamber.new(
+		"On your shoulders",
+		Vector2(192, 450),
+		Vector2(862, 280),
+		[Vector3(-10, 450, 620), Vector3(642, 280, 340)],
+		[],
+		"That door is a whole cat too high."
+	)
+	shoulder.hints.append("Wait between the gold marks for two bells.")
+	shoulder.hints.append("Land on the blue line. Jump again.")
+	shoulder.solid_echoes = true
+	shoulder.bell_zone = Rect2(501, 450, 109, 1)
+
 	var weight := Chamber.new(
 		"The counterweight",
 		Vector2(348, 450),
@@ -104,6 +138,7 @@ static func tower(three_bells := false) -> Array[Chamber]:
 	weight.lift = Vector3(510, 246, 165)
 	weight.low_stop = 446
 	weight.door_mask = 0
+
 	var duet := Chamber.new(
 		"A pair of hands",
 		Vector2(401, 451),
@@ -115,18 +150,36 @@ static func tower(three_bells := false) -> Array[Chamber]:
 	duet.bells = [2, 2]
 	duet.hints.append("Wait two bells on each switch.")
 	duet.hints.append("Jump up to the middle step, then left.")
-	var shoulder := Chamber.new(
-		"On your shoulders",
-		Vector2(192, 450),
-		Vector2(862, 280),
-		[Vector3(-10, 450, 620), Vector3(642, 280, 340)],
-		[],
-		"That door is a whole cat too high."
+
+	var relay := Chamber.new(
+		"The relay",
+		Vector2(603, 450),
+		Vector2(135, 276),
+		[Vector3(357, 450, 615), Vector3(-12, 276, 333)],
+		[Vector2(435, 450), Vector2(804, 450)],
+		"Two switches. Only one is a good step."
 	)
-	shoulder.hints.append("Wait between the gold marks for two bells.")
-	shoulder.hints.append("Land on the blue line. Jump again.")
-	shoulder.solid_echoes = true
-	shoulder.bell_zone = Rect2(501, 450, 109, 1)
+	relay.solid_echoes = true
+	relay.bells = [1, 2]
+	relay.hints.append("Leave one helper on each switch.")
+	relay.hints.append("Jump off the left helper to reach the arch.")
+
+	var steps := Chamber.new(
+		"Step by step",
+		Vector2(96, 474),
+		Vector2(858, 132),
+		[Vector3(-12, 474, 459), Vector3(456, 300, 204), Vector3(693, 132, 279)],
+		[Vector2(354, 474), Vector2(579, 300)],
+		"The stairs are missing two steps."
+	)
+	steps.solid_echoes = true
+	steps.bells = [2, 1]
+	steps.hints.append("Use the low switch to reach the high one.")
+	steps.hints.append("Jump from each cat in turn.")
+	return [entrance, shoulder, weight, duet, relay, steps]
+
+
+static func _belfry() -> Array[Chamber]:
 	var spire := Chamber.new(
 		"The echo ladder",
 		Vector2(783, 469),
@@ -140,17 +193,201 @@ static func tower(three_bells := false) -> Array[Chamber]:
 	spire.jump_floor = 0
 	spire.hints.append("The second bell catches you in midair.")
 	spire.hints.append("Board before your echo jumps. Ride up, leap left.")
+	var jump := Chamber.new(
+		"Long jump",
+		Vector2(84, 465),
+		Vector2(867, 270),
+		[Vector3(-12, 465, 396), Vector3(645, 270, 327)],
+		[],
+		"Distance matters as much as height."
+	)
+	jump.jump_floor = 0
+	jump.solid_echoes = true
+	jump.bell_zone = Rect2(297, 465, 87, 1)
+	jump.hints.append("Record a running jump near the very edge.")
+	jump.hints.append("Jump onto the runner. Let it take you out.")
+
+	var leapfrog := Chamber.new(
+		"Leapfrog",
+		Vector2(81, 474),
+		Vector2(882, 144),
+		[Vector3(-12, 474, 372), Vector3(405, 327, 234), Vector3(756, 144, 216)],
+		[],
+		"One gold takeoff wakes the next."
+	)
+	leapfrog.jump_floor = 0
+	leapfrog.solid_echoes = true
+	leapfrog.bells = [2, 2]
+	leapfrog.bell_zone = Rect2(216, 474, 126, 1)
+	leapfrog.follow_up = Rect2(525, 327, 114, 1)
+	leapfrog.hints.append("Climb the first jump to the second strip.")
+	leapfrog.hints.append("Jump from the first cat onto the second runner.")
+
+	var reverse := Chamber.new(
+		"Backwards bell",
+		Vector2(333, 237),
+		Vector2(759, 132),
+		[Vector3(270, 237, 144), Vector3(-12, 459, 507), Vector3(471, 132, 501)],
+		[Vector2(141, 459)],
+		"What would a fall look like in reverse?"
+	)
+	reverse.backwards = true
+	reverse.solid_echoes = true
+	reverse.door_mask = 0
+	reverse.hints.append("Run off the left edge onto the switch.")
+	reverse.hints.append("Jump straight up. Ride the fall backwards.")
+	return [spire, rescue_ride(), jump, three_high(), leapfrog, reverse]
+
+
+static func _orrery() -> Array[Chamber]:
 	var minute := Chamber.new(
 		"The long hand",
-		Vector2(681, 447),
+		Vector2(681, 432),
 		Vector2(108, 167),
-		[Vector3(372, 447, 606), Vector3(-8, 167, 248)],
-		[Vector2(833, 447)],
+		[Vector3(372, 432, 606), Vector3(-8, 167, 248)],
+		[Vector2(833, 432)],
 		"The long hand can carry you."
 	)
 	minute.hints.append("Two bells on the right. Wait under the clock.")
-	minute.hints.append("Jump at 5s remaining. Ride up and leap left.")
+	minute.hints.append("Jump at six o'clock. Ride up and leap left.")
+	minute.hand_offset = Recording.LENGTH / 4
 	minute.clock_ride = true
+	var ferry := Chamber.new(
+		"Night ferry",
+		Vector2(201, 453),
+		Vector2(858, 318),
+		[Vector3(-12, 453, 270), Vector3(765, 318, 207)],
+		[Vector2(63, 453)],
+		"What leaves the dock when you walk away?"
+	)
+	ferry.lift = Vector3(282, 408, 159)
+	ferry.ferry_stop = 618
+	ferry.hints.append("Leave your echo on the switch to send the ferry.")
+	ferry.hints.append("Jump right as the new lap begins. Ride across.")
+
+	var strokes := Chamber.new(
+		"Two strokes",
+		Vector2(204, 456),
+		Vector2(462, 144),
+		[Vector3(-12, 456, 279), Vector3(711, 321, 261), Vector3(303, 144, 312)],
+		[Vector2(60, 456), Vector2(744, 321)],
+		"The ferry goes out. How will you come back?"
+	)
+	strokes.lift = Vector3(282, 411, 156)
+	strokes.ferry_stop = 594
+	strokes.bells = [2, 1]
+	strokes.solid_echoes = true
+	strokes.hints.append("Sail to the switch on the far side.")
+	strokes.hints.append("Return on the next lap. Leap left off that cat.")
+
+	var escape := Chamber.new(
+		"The escapement",
+		Vector2(78, 480),
+		Vector2(858, 144),
+		[Vector3(-12, 480, 363), Vector3(753, 144, 219)],
+		[],
+		"Even at six the hand is out of reach."
+	)
+	escape.clock_ride = true
+	escape.solid_echoes = true
+	escape.bell_zone = Rect2(228, 480, 123, 1)
+	escape.jump_floor = 0
+	escape.hand_offset = 420
+	escape.hand_direction = -1
+	escape.hints.append("Ride a running jump up towards the dial.")
+	escape.hints.append("Land on the hand below you. Ride it right.")
+
+	var undertow := Chamber.new(
+		"Undertow",
+		Vector2(210, 465),
+		Vector2(858, 303),
+		[Vector3(-9, 465, 309), Vector3(762, 303, 210)],
+		[Vector2(60, 465)],
+		"A held switch pulls the ferry towards you."
+	)
+	undertow.lift = Vector3(624, 387, 141)
+	undertow.ferry_stop = 315
+	undertow.bells = [3]
+	undertow.door_mask = 0
+	undertow.hints.append("The second bell kicks you off. Listen for it.")
+	undertow.hints.append("On replay, meet the ferry as it comes in.")
+
+	var tide := Chamber.new(
+		"High tide",
+		Vector2(435, 450),
+		Vector2(876, 141),
+		[Vector3(-12, 450, 546), Vector3(687, 141, 285)],
+		[Vector2(135, 450), Vector2(411, 450)],
+		"Each cat winds half a turn."
+	)
+	tide.clock_ride = true
+	tide.hand_waits = true
+	tide.solid_echoes = true
+	tide.bells = [2, 1]
+	tide.hints.append("Put a cat on both switches before the hand rises.")
+	tide.hints.append("Jump from the right cat onto the rising hand.")
+	return [minute, ferry, strokes, escape, undertow, tide]
+
+
+static func _glassworks(entrance: Chamber) -> Array[Chamber]:
+	var glass := Chamber.new(
+		"Through glass",
+		Vector2(381, 456),
+		Vector2(861, 294),
+		[Vector3(-12, 456, 528), Vector3(747, 294, 225)],
+		[],
+		"An echo in this glass changes sides."
+	)
+	glass.solid_echoes = true
+	glass.mirror = true
+	glass.bell_zone = Rect2(288, 456, 66, 1)
+	glass.hints.append("Stand on gold. The glass makes a step over the gap.")
+	glass.hints.append("Jump from the edge onto your reflection.")
+
+	var march := Chamber.new(
+		"Countermarch",
+		Vector2(480, 459),
+		Vector2(93, 192),
+		[Vector3(177, 459, 795), Vector3(-12, 192, 216)],
+		[],
+		"Two cats can run in opposite directions."
+	)
+	march.solid_echoes = true
+	march.mirror = true
+	march.jump_floor = 0
+	march.bell_zone = Rect2(663, 459, 120, 1)
+	march.hints.append("Run right and jump. Your echo will leap left.")
+	march.hints.append("Run left with it. Board early and ride up.")
+
+	var wind := Chamber.new(
+		"Second wind",
+		Vector2(138, 369),
+		Vector2(846, 123),
+		[Vector3(-12, 369, 417), Vector3(588, 465, 384), Vector3(654, 123, 318)],
+		[Vector2(768, 465)],
+		"A jump played backwards still has a peak."
+	)
+	wind.backwards = true
+	wind.solid_echoes = true
+	wind.door_mask = 0
+	wind.hints.append("Run and jump across the gap to the low switch.")
+	wind.hints.append("Ride back up. Jump right at the top of the arc.")
+
+	var crossing := Chamber.new(
+		"The crossing",
+		Vector2(639, 246),
+		Vector2(105, 138),
+		[Vector3(492, 246, 309), Vector3(-12, 465, 984), Vector3(-12, 138, 225)],
+		[Vector2(168, 465)],
+		"The glass turns a fall both ways."
+	)
+	crossing.backwards = true
+	crossing.mirror = true
+	crossing.solid_echoes = true
+	crossing.door_mask = 0
+	crossing.hints.append("Drop to the left switch. Look across the glass.")
+	crossing.hints.append("Jump in place. Ride back up, then leap left.")
+
 	var chime := Chamber.new(
 		"The last chime",
 		Vector2(744, 465),
@@ -177,6 +414,4 @@ static func tower(three_bells := false) -> Array[Chamber]:
 	return_room.hints.append("When time stops, follow your echo to the door.")
 	return_room.rescue = true
 	return_room.bells = []
-	if three_bells:
-		return [weight, spire, chime]
-	return [entrance, weight, duet, shoulder, spire, rescue_ride(), three_high(), minute, chime, return_room]
+	return [glass, march, wind, crossing, chime, return_room]

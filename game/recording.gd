@@ -20,6 +20,24 @@ func add(pos: Vector2, frame: int, contacts: int) -> void:
 	switches.append(contacts)
 
 
+func playback(backwards: bool, mirror: bool) -> Recording:
+	if not backwards and not mirror:
+		return self
+	var echo := Recording.new()
+	for tick in feet.size():
+		var i := feet.size() - 1 - tick if backwards else tick
+		var point := feet[i]
+		var pose := frames[i]
+		if mirror:
+			point.x = 960.0 - point.x
+			pose = -pose
+		if backwards and absi(pose) >= 9 and absi(pose) < LAND:
+			pose = -pose
+		# Reflections are over open air, opposite the real switch.
+		echo.add(point, pose, 0 if mirror else switches[i])
+	return echo
+
+
 func sample(at: int) -> int:
 	# A player who finishes early stays where they were standing.
 	return mini(at, feet.size() - 1)

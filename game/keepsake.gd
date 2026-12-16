@@ -1,20 +1,32 @@
 class_name Keepsake
 extends RefCounted
 
-const VERSION := 3
-const RESCUE_INDEX := 5
-const THREE_HIGH_INDEX := 6
+const VERSION := 4
+const OLD_STORY := [
+	"The first echo", "The counterweight", "A pair of hands", "On your shoulders",
+	"The echo ladder", "Rescue", "Three high", "The long hand", "The last chime", "The winder"
+]
 var next_room := 0
 var first: Recording
 var mute := false
 var reduced := false
 var quiet := false
+var music := 8
+var effects := 9
+var ticking := 7
+var cleared := PackedStringArray()
+var keys := TowerKeys.new()
 
 
-func write_to(path: String) -> void:
+func write_to(path: String, rooms: Array[Chamber] = Chamber.tower()) -> void:
 	var record := {
 		"version": VERSION,
-		"room": next_room,
+		"room": rooms[next_room].title,
+		"cleared": cleared,
+		"keys": keys.codes,
+		"music": music,
+		"effects": effects,
+		"ticking": ticking,
 		"mute": mute,
 		"reduced": reduced,
 		"quiet": quiet,
@@ -41,22 +53,44 @@ func load_from(path: String, rooms: Array[Chamber]) -> void:
 	if not file or file.get_length() > 32000 or file.get_length() < 12:
 		return
 	var data = file.get_var(false)
-	if not data is Dictionary or data.get("version") not in [1, 2, VERSION]:
+	if not data is Dictionary or data.get("version") not in [1, 2, 3, VERSION]:
 		return
-	if data.get("room") is int:
+	var titles := PackedStringArray()
+	for room in rooms:
+		titles.append(room.title)
+	if data.version == VERSION:
+		if data.get("room") is String:
+			next_room = maxi(0, titles.find(data.room))
+		if data.get("cleared") is PackedStringArray:
+			for title in data.cleared:
+				if title in titles and title not in cleared:
+					cleared.append(title)
+		keys.restore(data.get("keys"))
+		music = _level(data.get("music"), music)
+		effects = _level(data.get("effects"), effects)
+		ticking = _level(data.get("ticking"), ticking)
+	elif data.get("room") is int:
+		# Earlier versions stored an offset. Only the story changed order.
+		var old := titles.duplicate()
+		if rooms.size() > 3:
+			old = PackedStringArray(OLD_STORY)
+			if data.version < 3:
+				old.remove_at(6)
+			if data.version == 1:
+				old.remove_at(5)
 		var index: int = data.room
-		# Both rooms were inserted before The Long Hand. Apply in story order.
-		if data.version == 1 and index >= RESCUE_INDEX:
-			index += 1
-		if data.version <= 2 and index >= THREE_HIGH_INDEX:
-			index += 1
-		if index >= 0 and index < rooms.size():
-			next_room = index
+		if index >= 0 and index < old.size():
+			next_room = maxi(0, titles.find(old[index]))
+			cleared = old.slice(0, index)
 	mute = data.get("mute") == true
 	reduced = data.get("reduced") == true
 	quiet = data.get("quiet") == true
 	if next_room > 0:
 		first = _recover(data, rooms[0])
+
+
+static func _level(value: Variant, fallback: int) -> int:
+	return clampi(value, 0, 10) if value is int else fallback
 
 
 static func _recover(data: Dictionary, entrance: Chamber) -> Recording:
