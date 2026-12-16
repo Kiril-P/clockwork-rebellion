@@ -1,6 +1,6 @@
 # Clockwork Rebellion · The playable route
 
-Walking or jumping starts a ten-second lap. A plate or a strip of gold starts a sequence of bells. The clock marks each note in gold. On the final toll the room turns blue, the echo stays at the point it was caught, and the live cat retraces its steps. Move to start the replay. The pendulum keeps ticking at 72 BPM while the lap waits for input.
+Walking or jumping starts a ten-second lap. A plate or a strip of gold starts a sequence of bells. The clock marks each note in gold. The final toll saves the route automatically. The cat returns to the start, and a dotted mint trail shows the actual playback, including any reversal or reflection. A dashed bar marks a future foothold. A solid one can carry you now. Release the old key and move or jump to begin. The pendulum keeps ticking at 72 BPM while the lap waits for input.
 
 [Three Bells](../scenes/three_bells.tscn) plays rooms 3, 7 and 23 in sequence. The short run saves separately, remembers the first trip to the switch and ends on the fourth bell. The full campaign resolves the mystery.
 
@@ -55,7 +55,8 @@ Walking or jumping starts a ten-second lap. A plate or a strip of gold starts a 
 ## What survives a rewind
 
 - Store the position, signed pose and switch contacts at every step. Replaying a memory reads these samples directly so a changed lift cannot alter the recorded path. The last pose holds at the end of the run. A cat caught at the top of a jump stays in the air. In Three High, the loaded spring moves both recorded paths by the same amount, so the two footholds stay aligned. Retry clears the spring stroke and reuses the original recordings.
-- Leaving a plate or marked ledge too soon cancels the count. Once the tower catches a jumping cat, the next lap can use it as a moving platform. A fall, the end of an unfinished ten-second lap or R retries with the existing echoes. Backspace removes the newest echo. Esc then R clears the room.
+- Leaving a plate or marked ledge too soon cancels the count. Once the tower catches a jumping cat, the next lap can use it as a moving platform. A fall, the end of an unfinished ten-second lap or R retries with the existing echoes. Backspace removes the newest echo. R also keeps every echo from pause. Choose Restart room to clear them all.
+- Keep holding the direction that landed you on an echo and the cat balances at the front of the foothold. Jump or steer again to leave. Three High centres the riders over the spring.
 - After a fall or timeout, the view briefly replays the failed route backwards while the next lap waits at its start. The first movement or jump interrupts the rewind. R and Backspace skip the rewind. A bell, fall or undo waits for a fresh press. R with a direction held starts moving on the next physics step.
 - A story door saves the next room by name. Practice stamps a door without moving the checkpoint. While the game stays open, returning from practice resumes the exact story lap. The figure inside the glass repeats the first helper’s route up to its last switch contact before the crossing. Save it locally with the next room. A missing or malformed memory has a playable substitute.
 - Reversing the last route depends on the player staying on the switch. Letting go pauses the rescue. At the end the music and machinery stop. After you follow the echo through the door, one tick breaks the silence on the empty title screen.

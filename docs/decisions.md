@@ -8,6 +8,12 @@
 - “try out different things and we can playtest and try and zoom in on 1.” The separate dial exercise was confusing. Keep the runner and the effect of every action visible in one room.
 - “Push it closer to #5 with a larger runner and flowing scarf.” The larger silhouette still matters. The first runner and both later scarf designs were rejected.
 
+## Reading the bells · 16 December 2026
+
+Kiril found the automatic actions confusing and delegated the choices. Of the two Godot studies, use the route preview with the first study’s YOU marker. Stand, touch, jump and ride cues follow the same conditions as the bells. Keep the two opening controls visible before the player starts running right. The bell saves the recording, and only the player starts the next lap.
+
+Show the actual reflected or reversed trail while the clock waits. A solid blue line is already a platform. Keep a dotted future landing distinct. Let a held run steady the rider until they jump or steer again. R always retries the current lap. Reserve clearing every echo for **Restart room** in pause.
+
 ## Six doors per floor · 16 December 2026
 
 Kiril chose “A · Six doors per floor” with the shared options, controls and late-tower lighting, then “B + A · Clock stairs, rideable hand and echo double jump”. Each hall has two doors at ground level, two on the side steps and two on the upper landings. The hand pauses at both landings so the cat can walk aboard and step off. A second press of Jump in midair leaves a mint cat underfoot. Landing restores this leap. It belongs to the hall only. S or Down drops through a platform.

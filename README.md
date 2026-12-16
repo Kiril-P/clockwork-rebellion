@@ -1,6 +1,6 @@
 # Clockwork Rebellion
 
-The tower rings when you step on a switch or jump from the gold marks. The last toll turns your route into an echo. Move again and the two of you play the next lap together. Four floors, six rooms each. One player, keyboard, local progress.
+Hold left until the second bell. The tower saves your run as a blue cat. Let go, run right and jump at the arrow. Your echo runs left to open the door. Four floors, six rooms each. One player, keyboard, local progress.
 
 Open `project.godot` in Godot 4.7.2. Press F5 for the story. Space or a click opens the tower at the last saved room. Press Tab to explore the tower. Run up to an arch and press Enter. Climb the stairs or jump again in midair to spring off your echo. Step onto the mint end of the clock hand and ride it to the opposite stair. Press S or Down to drop. Run off either edge to reach another floor. You can also click a floor arrow or a door. A gold marker shows the story checkpoint. Mint thresholds show the rooms you’ve cleared.
 
@@ -12,12 +12,12 @@ For a separate practice save, open [Rescue](scenes/rescue.tscn) to catch a falli
 | --- | --- |
 | A / D or arrows | Move. If you hold both directions, the last one wins. |
 | Space, W or Up | Tap for a short jump or hold for up to 0.2 seconds for more height. |
-| R / Backspace | Retry instantly with echoes intact / remove the last echo |
-| H | Reveal one of three clues in any room. Press again after the third to hide them. |
-| Esc | Pause, go back or resume. The retry key while paused resets the entire room. |
+| R / Backspace | Retry the lap with echoes intact / remove the newest echo. Both work from pause. |
+| H | Show a clue for this lap. Press again for More or Hide as marked. |
+| Esc | Pause, go back or resume. Choose **Restart room** to clear its echoes. |
 | Tab | Open or close Rooms. In the hall, press Jump twice to echo jump or S / Down to drop through a platform. |
 | Q / E or Page Up / Page Down | Change floors in Rooms, even during a jump. |
-| Enter | Step through the arch by your paws. Enter or Space selects items in the other menus. |
+| Enter | Enter a door in the hall. In a puzzle, just run through the lit door. Enter or Space selects items in other menus. |
 | M / T / V | Toggle sound, quieter ticking or reduced motion |
 | F11 or Alt + Enter | Toggle fullscreen where the host permits |
 

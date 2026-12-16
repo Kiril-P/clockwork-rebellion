@@ -81,7 +81,7 @@ static func _replay(run: ClockRun, keys: TowerKeys) -> String:
 		return jump + "  Jump again from your echo."
 	if room.clock_ride:
 		if support >= 0:
-			return "Ride up. Jump when level with the door."
+			return "Ride up. Jump as the hand nears the door."
 		var passed := run.time > absi(Recording.LENGTH / 2 - room.hand_offset) + 22
 		if not room.hand_waits and passed and run.floor_index == 0:
 			return keys.label(Action.RETRY) + "  Retry with your echo."
