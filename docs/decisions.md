@@ -10,13 +10,15 @@
 
 ## Six doors per floor · 16 December 2026
 
-Kiril chose “A · Six doors per floor” from the Godot sheet, with its shared options, controls and late-tower lighting. Use four galleries with two rows of three arches. Kiril asked to move freely and enter levels with Enter. Use the same run and jump controls as the puzzles. S or Down drops to the lower row. Run through an edge or press Q or E to change floors without breaking stride. Enter opens the arch by the cat. The little gold marker points to the story, and completed doors glow mint. Keep every door accessible. A visit can earn a clear while the story holds the current attempt in memory.
+Kiril chose “A · Six doors per floor” with the shared options, controls and late-tower lighting, then “B + A · Clock stairs, rideable hand and echo double jump”. Each hall has two doors at ground level, two on the side steps and two on the upper landings. The hand pauses at both landings so the cat can walk aboard and step off. A second press of Jump in midair leaves a mint cat underfoot. Landing restores this leap. It belongs to the hall only. S or Down drops through a platform.
+
+Run through an edge or press Q or E to change floors without breaking stride. Enter opens the arch by the cat. The little gold marker points to the story, and completed doors glow mint. Keep every door accessible. A visit can earn a clear while the story holds the current attempt in memory.
 
 Use the same Dusk masonry, hardware and m5x7 lettering from the title through the last room. The 20 px cat can stop anywhere. Keep the camera steady and the doorway dark behind the cat. Each clear lights one pin on the dial. More chain wheels and voices join the tick upstairs. Show the first helper behind the glass for longer as the player climbs, then silence everything at the release.
 
 | Gallery and options | Glassworks and controls |
 | --- | --- |
-| ![Six doors on the second floor](bell-collar/rooms.png) | ![The cat on a reversed reflection](bell-collar/glassworks.png) |
+| ![Riding the hand in the Belfry](bell-collar/rooms.png) | ![The cat on a reversed reflection](bell-collar/glassworks.png) |
 | ![Volume and motion options](bell-collar/options.png) | ![Rebinding a key](bell-collar/controls.png) |
 
 ## Three High · 16 December 2026

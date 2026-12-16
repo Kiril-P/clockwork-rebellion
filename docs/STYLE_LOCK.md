@@ -21,7 +21,7 @@ Kiril chose “Bell collar · 20 px, warm highlights” on 15 December 2026. Thi
 
 ## Six doors per floor · 16 December 2026
 
-Kiril selected the [gallery, controls and later rooms](decisions.md#six-doors-per-floor--16-december-2026). Use the tower’s own hardware and gold selection arrow, a steady camera and a 3 × 2 gallery. Each floor has its own six-door count. The cat runs and jumps freely. Keep the story marker distinct from the arch within reach of Enter. Test by finding Three High. Late chains, pin lights and the silhouette stay behind the platforms, leaving the clock hands and solid mint caps readable.
+Kiril selected the [gallery, controls and later rooms](decisions.md#six-doors-per-floor--16-december-2026). Kiril’s “B + A” pick puts six arches on symmetrical clock stairs. Frame the numbers in brass. Keep the mint hand level with the upper steps at both ends and the echo directly below the second jump. Leave the gold story marker over its door and light both sides of the arch in reach of Enter. Show the floor count and room name there, movement hints between arches. Test by echo jumping from Three High to Backwards Bell and riding across to The Echo Ladder. Late chains, pin lights and the silhouette stay behind the platforms, leaving the clock hands and solid mint caps readable.
 
 ## Godot reference frames
 
