@@ -26,17 +26,17 @@ static func direction(run: ClockRun, keys: TowerKeys) -> String:
 		if run.bell_count() == 3:
 			return "Stay here. Bell two launches you." if run.strikes == 1 else "Bell three saves the leap."
 		return "Stay here. The next bell saves your echo."
-	if not run.history.is_empty() and run.floor_index >= 0 and run.pos.y == room.exit.y and not run.door_open:
-		return "Wait at the door for your echo."
+	if run.floor_index >= 0 and run.floor_index < room.stone.size() and run.pos.y == room.exit.y:
+		if run.door_open:
+			return "Run into the lit door."
+		if not run.history.is_empty():
+			return "Wait at the door for your echo."
 	if room.jump_mark:
 		if run.history.is_empty():
 			return keys.label(Action.LEFT) + "  Run left. Two bells make an echo."
 		if run.floor_index == 0:
 			return keys.label(Action.RIGHT) + "  Run right.  " + jump + "  Jump at the arrow."
 		return "Your echo holds the switch. Run into the door." if run.door_open else "Keep moving right."
-	if run.door_open and run.floor_index >= 0 and run.floor_index < room.stone.size():
-		if run.pos.y == room.exit.y:
-			return "Run into the lit door."
 	if room.stack_ride and not run.history.is_empty():
 		if run.riding_stack():
 			if run.door_open and run.frame_index() >= run.history[0].feet.size() - 1:
@@ -81,7 +81,7 @@ static func _replay(run: ClockRun, keys: TowerKeys) -> String:
 		return jump + "  Jump again from your echo."
 	if room.clock_ride:
 		if support >= 0:
-			return jump + "  Leap from the hand to the door."
+			return "Ride up. Jump when level with the door."
 		var passed := run.time > absi(Recording.LENGTH / 2 - room.hand_offset) + 22
 		if not room.hand_waits and passed and run.floor_index == 0:
 			return keys.label(Action.RETRY) + "  Retry with your echo."
@@ -92,6 +92,8 @@ static func _replay(run: ClockRun, keys: TowerKeys) -> String:
 				return jump + "  Jump off when you reach the far side."
 			return "Ride up. Jump right at the top."
 		if room.ferry_stop:
+			if run.floor_index == 1 and room.solid_echoes:
+				return "Climb your echo to the high door."
 			return "Jump onto the ferry. It follows the switch."
 		return "Jump onto the lift as your echo lowers it."
 	if room.backwards:

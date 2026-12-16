@@ -39,6 +39,7 @@ var entered := 0.0
 var notice := ""
 var notice_for := 0.0
 var hint_level := 0
+var footing_tip := ""
 var stopped := false
 var menu := TowerMenu.new()
 var settings: Keepsake
@@ -59,6 +60,7 @@ func show_room(sim: ClockRun, index: int) -> void:
 	chapter = index
 	axle = (ClockRun.HAND_AXLE / GRID).round() if run.room.clock_ride and not opening else Layout.AXLE
 	entered = age
+	footing_tip = ""
 	notice_for = 0.0
 	hint_level = 0
 	warp = 0.0
@@ -90,6 +92,7 @@ func effect(name: String) -> void:
 		return
 	notice_for = 0
 	entered = age
+	footing_tip = ""
 	hint_level = 0
 	prior_pos = run.pos
 	trail.clear()
@@ -702,6 +705,10 @@ func _held_input() -> bool:
 
 func _hud() -> void:
 	_header()
+	# Stay with the takeoff instruction in midair. Leaving the ferry
+	# shouldn't ask the player to board it again before their landing.
+	if run.floor_index >= 0 or run.strikes or run.room.jump_mark or run.room.rescue:
+		footing_tip = Guide.direction(run, settings.keys)
 	if notice_for > 0.0:
 		_prompt(notice, GOLD)
 	elif hint_level > 0:
@@ -710,7 +717,7 @@ func _hud() -> void:
 		_prompt("Let go, then move or jump to start.", WHITE)
 	else:
 		var tint := GOLD if run.bell_count() else MINT
-		_prompt(Guide.direction(run, settings.keys), tint)
+		_prompt(footing_tip, tint)
 
 
 func _title() -> void:
