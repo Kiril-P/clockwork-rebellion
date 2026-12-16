@@ -183,8 +183,8 @@ static func _belfry() -> Array[Chamber]:
 	var spire := Chamber.new(
 		"The echo ladder",
 		Vector2(783, 469),
-		Vector2(103, 175),
-		[Vector3(294, 469, 684), Vector3(-10, 175, 272)],
+		Vector2(103, 181),
+		[Vector3(294, 469, 684), Vector3(-10, 181, 272)],
 		[],
 		"The gold strip listens for a leap."
 	)
@@ -197,13 +197,13 @@ static func _belfry() -> Array[Chamber]:
 		"Long jump",
 		Vector2(84, 465),
 		Vector2(867, 270),
-		[Vector3(-12, 465, 396), Vector3(645, 270, 327)],
+		[Vector3(-12, 465, 396), Vector3(627, 270, 345)],
 		[],
 		"Distance matters as much as height."
 	)
 	jump.jump_floor = 0
 	jump.solid_echoes = true
-	jump.bell_zone = Rect2(297, 465, 87, 1)
+	jump.bell_zone = Rect2(315, 465, 69, 1)
 	jump.hints.append("Record a running jump near the very edge.")
 	jump.hints.append("Jump onto the runner. Let it take you out.")
 
@@ -290,7 +290,7 @@ static func _orrery() -> Array[Chamber]:
 	)
 	escape.clock_ride = true
 	escape.solid_echoes = true
-	escape.bell_zone = Rect2(228, 480, 123, 1)
+	escape.bell_zone = Rect2(216, 480, 84, 1)
 	escape.jump_floor = 0
 	escape.hand_offset = 420
 	escape.hand_direction = -1

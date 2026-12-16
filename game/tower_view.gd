@@ -26,6 +26,7 @@ var axle := Layout.AXLE
 var offset := Vector2.ZERO
 var run: ClockRun
 var age := 0.0
+var machine_time := 0.0
 var warp := 0.0
 var resonance := 0.0
 var handing_off := false
@@ -109,6 +110,8 @@ func effect(name: String) -> void:
 
 func animate(dt: float) -> void:
 	age += dt
+	if not reduced and not run.freed:
+		machine_time += dt
 	notice_for = maxf(0, notice_for - dt)
 	warp = maxf(0, warp - dt * 3.6)
 	resonance = maxf(0, resonance - dt / RING_SECONDS)
@@ -166,6 +169,11 @@ func _behind_glass() -> void:
 	var memory := run.winder
 	if not memory or run.freed:
 		return
+	# First a glimpse at the bell, then a silhouette, finally a face.
+	if chapter < 6 and not handing_off and not run.strikes and not run.finished:
+		return
+	if chapter < 12 and not run.active and not handing_off:
+		return
 	var i := run.memory_frame if run.room.rescue else memory.sample(run.frame_index())
 	_memory_shadow(memory, i, int(age * 60))
 
@@ -184,7 +192,8 @@ func _shadow(foot: Vector2, pose: int) -> void:
 	var tile := Vector2i(frame % Layout.COLUMNS, frame / Layout.COLUMNS)
 	draw_set_transform(offset + foot.round(), 0, Vector2(signi(pose), 1))
 	draw_texture_rect_region(SHADOW, Rect2i(-Layout.FEET, Layout.FRAME), Rect2i(tile * Layout.FRAME, Layout.FRAME))
-	if (opening or ending) and frame < 8:
+	var looks_back := chapter >= 18 or (chapter >= 12 and run.strikes > 0)
+	if (opening or ending or looks_back) and frame < 8:
 		draw_rect(Rect2(-2, -14, 2, 1), P[6])
 		draw_rect(Rect2(2, -14, 2, 1), MINT)
 	draw_set_transform(offset)
@@ -251,6 +260,8 @@ func _bell_light() -> void:
 
 func _backdrop() -> void:
 	draw_texture(scenery, axle - Layout.AXLE)
+	var lit := chapter + int(run.finished)
+	_wake(lit)
 	_behind_glass()
 	var turn := TAU * run.time / Recording.LENGTH
 	if run.pulling_back:
@@ -264,7 +275,52 @@ func _backdrop() -> void:
 	else:
 		_clock_hand(turn - PI / 2, 32, 1)
 	_bell_light()
-	_hub_and_gears(turn)
+	_hub_and_gears(machine_time * TAU / 10.0)
+
+
+func _wake(lit: int) -> void:
+	if lit == 0:
+		return
+	# These pins sit outside the larger bell lamps. The exit lights
+	# the next one before the wipe, so the climb survives every loop.
+	var radius := minf(47, axle.y - 17)
+	for i in Chamber.FLOORS.size() * Chamber.ROOMS_PER_FLOOR:
+		var point := axle + (Vector2.UP.rotated((i + 1) * PI / 12) * radius).round()
+		draw_rect(Rect2(point - Vector2.ONE, Vector2(4, 4)), P[0])
+		draw_rect(Rect2(point, Vector2(2, 2)), MINT if i < lit else P[9])
+		if run.finished and i + 1 == lit:
+			draw_rect(Rect2(point - Vector2.ONE, Vector2(4, 4)), WHITE)
+	# More windows wake on each side as the cat climbs the four floors.
+	for i in mini(12, lit / 2):
+		var window := Vector2(47 + (i % 3) * 3, 90 + (i / 6) * 5)
+		if i % 2:
+			window.x = 320 - window.x
+		draw_rect(Rect2(window + axle - Layout.AXLE, Vector2(1, 2)), GOLD if i < 6 else MINT)
+	for i in (0 if run.freed else lit / 2):
+		var x := 38 + (i * 43) % 244
+		var y := 144 - (i * i * 7 + int(machine_time * (5 + i % 4))) % 119
+		draw_rect(Rect2(x, y, 1, 2), P[10] if i % 2 else P[7])
+	if lit >= 6:
+		_winch(23, 1)
+	if lit >= 12:
+		_winch(296, -1)
+
+
+func _winch(x: int, direction: int) -> void:
+	var link := posmod(int(machine_time * 12) * direction, 7)
+	for y in range(8 + link, 127, 7):
+		draw_rect(Rect2(x - 2, y, 5, 6), P[0])
+		draw_rect(Rect2(x - 1, y, 3, 5), P[9])
+		draw_rect(Rect2(x, y + 1, 1, 3), P[1])
+		draw_rect(Rect2(x, y + 4, 1, 3), P[10])
+	var hub := Vector2(x, 128)
+	draw_set_transform(offset + hub, direction * machine_time * TAU / 8.0)
+	_hardware("wheel", Vector2(-19, -19))
+	draw_set_transform(offset)
+	draw_circle(hub, 5, P[0])
+	draw_circle(hub, 4, P[14])
+	draw_circle(hub, 3, MINT)
+	draw_rect(Rect2(x - 1, 127, 1, 1), WHITE)
 
 
 func _hub_and_gears(turn: float) -> void:
@@ -274,8 +330,10 @@ func _hub_and_gears(turn: float) -> void:
 	draw_circle(axle, 2, P[13])
 	draw_rect(Rect2(axle - Vector2.ONE, Vector2.ONE), P[12])
 	var spin := 0.0 if reduced else turn
-	var margin := Vector2(19, 13) if opening or ending else Vector2.ZERO
-	for hub in [Vector2(1, 123), Vector2(258, 174) + margin, Vector2(292, 159) + margin]:
+	var in_room := not opening and not ending and menu.page in [TowerMenu.Page.NONE, TowerMenu.Page.PAUSE]
+	var left := Vector2(-4, 154) if in_room and chapter >= 6 else Vector2(1, 123)
+	var margin := Vector2(19, 13) if not in_room or chapter >= 12 else Vector2.ZERO
+	for hub in [left, Vector2(258, 174) + margin, Vector2(292, 159) + margin]:
 		draw_set_transform(offset + hub, spin if hub.x > 280 else -spin)
 		_hardware("wheel", Vector2(-19, -19))
 		draw_set_transform(offset)
@@ -362,29 +420,31 @@ func _chain() -> void:
 
 func _circuit(index: int, pad: Vector2, door: Vector2, powered: bool) -> void:
 	var side := -1 if door.x > pad.x else 1
-	var socket := door + Vector2(20 * side, -9 - index * 9)
-	var elbow := Vector2(198 - index * 6, 164 - index * 24)
-	var line := PackedVector2Array([pad + Vector2(0, 8)])
-	# Route the riser through the open shaft beside each landing.
+	var socket := door + Vector2(20 * side, -7 - index * 6)
+	var base := 164 - 5 * index
+	var riser := 98 if door.x < 160 else 222
+	if socket.y > axle.y + 43:
+		riser = 187 if door.x > pad.x else 198
+	riser -= side * index * 5
+	var line := PackedVector2Array([pad + Vector2(0, 7)])
+	# The wire runs under the masonry and climbs outside the clock.
 	if index == 0 and run.room.ferry_stop > 0:
 		var lift := run.room.lift
 		socket = Vector2(roundf((lift.x + lift.z / 2) / GRID), roundf(lift.y / GRID) + 7)
-		elbow.x = socket.x
+		riser = roundi(socket.x)
 	elif run.room.lift.z > 0 and index == 0:
 		socket = Vector2(roundf(run.room.lift.x / GRID) + 3, roundf(run.lift_y / GRID) + 6)
-		elbow.x = socket.x - 9
-	elif run.room.clock_ride:
-		elbow.x = 88 if door.x < 160 else 235 - index * 6
-	elif run.room.rescue or run.room.plates.size() == 1:
-		elbow.x = 185
-	if index == 1:
-		line.append(pad + Vector2(0, 16))
-		line.append(Vector2(92, pad.y + 16))
-		line.append(Vector2(92, elbow.y))
+		riser = roundi(socket.x) - 9
+	if pad.y < 115:
+		# Take a high switch directly to the nearest shaft.
+		var shaft := pad.x + 37 if pad.x < 90 else pad.x
+		line.append(Vector2(pad.x, pad.y + 16))
+		line.append(Vector2(shaft, pad.y + 16))
+		line.append(Vector2(shaft, base))
 	else:
-		line.append(Vector2(pad.x, elbow.y))
-	line.append(elbow)
-	line.append(Vector2(elbow.x, socket.y))
+		line.append(Vector2(pad.x, base))
+	line.append(Vector2(riser, base))
+	line.append(Vector2(riser, socket.y))
 	line.append(socket)
 	var charge: Color = P[15] if powered else P[9]
 	draw_polyline(line, P[0], 3.0)
@@ -421,10 +481,30 @@ func _spring() -> void:
 			draw_rect(Rect2(lamp - Vector2.ONE, Vector2.ONE), WHITE)
 
 
+func _door(foot: Vector2) -> void:
+	var part := "open" if run.door_open else "closed"
+	var region: Rect2i = Layout.HARDWARE[part]
+	var height := mini(region.size.y, int(foot.y) - 16)
+	var top := foot - Vector2(16, height)
+	if height == region.size.y:
+		_hardware(part, top)
+		return
+	# Keep the keystone and the threshold at native pixel size. Only
+	# shorten the uprights where the arch would reach into the timer.
+	var cap := Rect2i(region.position, Vector2i(region.size.x, 16))
+	var base := Rect2i(region.position + Vector2i(0, 57 - height), Vector2i(region.size.x, height - 16))
+	draw_texture_rect_region(PARTS_SHEET, Rect2(top, cap.size), cap)
+	draw_texture_rect_region(PARTS_SHEET, Rect2(top + Vector2(0, 16), base.size), base)
+
+
 func _machines() -> void:
 	var door := (run.room.exit / GRID).round()
 	if run.room.rescue and not run.freed:
 		_chain()
+	for i in run.room.plates.size():
+		var pad := (run.room.plates[i] / GRID).round()
+		var latched := run.room.backwards and run.door_open
+		_circuit(i, pad, door, latched or bool(run.powered & (1 << i)))
 	if run.room.lift.z > 0:
 		_lift()
 	for ledge in run.room.stone:
@@ -433,12 +513,12 @@ func _machines() -> void:
 		var zone := run.gold_strip()
 		var left := (zone.position / GRID).round()
 		var width := roundf(zone.size.x / GRID)
-		if run.room.lower_runway:
+		if run.room.catch_jump:
 			draw_rect(Rect2(left, Vector2(width, 5)), P[0])
 			draw_rect(Rect2(left, Vector2(width, 4)), P[10])
 			for x in range(3, int(width) - 1, 5):
 				draw_rect(Rect2(left + Vector2(x, 2), Vector2(2, 2)), P[8])
-				if not reduced:
+				if not reduced and not run.active:
 					var height := int(age * 18 + x) % 12
 					if height < 7:
 						draw_rect(Rect2(left + Vector2(x, -height - 2), Vector2.ONE), GOLD)
@@ -453,11 +533,10 @@ func _machines() -> void:
 	else:
 		_hardware("ivy", Vector2(10, 89))
 		_hardware("ivy", Vector2(300, 133))
-	_hardware("open" if run.door_open else "closed", door - Vector2(16, 41))
+	_door(door)
 	for i in run.room.plates.size():
 		var pad := (run.room.plates[i] / GRID).round()
 		var on := bool(run.powered & (1 << i))
-		_circuit(i, pad, door, on)
 		_hardware("switch", pad - Vector2(10, 4 if on else 6))
 		if on:
 			draw_rect(Rect2(pad - Vector2(9, 2), Vector2(18, 3)), P[14])
@@ -590,6 +669,12 @@ func _hud() -> void:
 		_prompt("Jump from the edge.    " + keys.label(Action.UNDO) + "  Undo    " + hint, MINT)
 	elif not run.active and chapter == 0 and run.room.door_mask != 0:
 		_prompt(keys.label(Action.RIGHT) + "   Run with your echo.    " + keys.label(Action.JUMP) + "   Jump", MINT)
+	elif not run.active and run.room.backwards:
+		_prompt(keys.label(Action.JUMP) + "   Ride time backwards.    " + hint, MINT)
+	elif not run.active and run.room.mirror:
+		_prompt("Your echo changes sides.    " + hint, MINT)
+	elif not run.active and run.room.follow_up.has_area() and run.bell_count():
+		_prompt("Reach the next gold strip.    " + hint, MINT)
 	elif not run.active:
 		_prompt("Move to wake your echo.    " + hint, MINT)
 	elif (
