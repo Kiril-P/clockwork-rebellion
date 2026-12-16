@@ -12,7 +12,6 @@ const TAP_JUMP := 595.0
 const HOLD_FRAMES := 12
 const HAND_AXLE := Vector2(480, 178)
 const HAND_RADIUS := 164.0
-const HAND_WIDTH := 126.0
 const HAND_SWING := Recording.LENGTH / 8
 const ECHO_HEIGHT := 82.0
 const ECHO_WIDTH := 46.0
@@ -37,6 +36,7 @@ var facing := 1
 var floor_index := -1
 var surfaces: Array[Vector3]
 var last_surfaces: Array[Vector3]
+var hand_width := 126.0
 var hand_step := 0
 var lift_x := 0.0
 var lift_y := 0.0
@@ -261,7 +261,7 @@ func _surfaces(tick: int) -> Array[Vector3]:
 			platforms.append(Vector3(top.x - ECHO_WIDTH / 2, top.y, ECHO_WIDTH))
 	if room.clock_ride and (room.hand_waits or door_open):
 		var hand := hand_at(tick)
-		platforms.append(Vector3(hand.x - HAND_WIDTH / 2, hand.y, HAND_WIDTH))
+		platforms.append(Vector3(hand.x - hand_width / 2, hand.y, hand_width))
 	return platforms
 
 
@@ -310,19 +310,21 @@ func _missed_catch() -> bool:
 	return room.lower_runway and not history.is_empty() and floor_index == room.jump_floor
 
 
-func _move(axis: float, jump: bool, held: bool, carried_x: float, boost := 0.0) -> bool:
+func _move(
+	axis: float, jump: bool, held: bool, carried_x: float, boost := 0.0, echo_jump := false
+) -> bool:
 	if floor_index >= 0:
 		last_ground = pos
 	coyote = 7 if floor_index >= 0 else maxi(0, coyote - 1)
 	jump_buffer = 8 if jump else maxi(0, jump_buffer - 1)
-	var jumped := jump_buffer > 0 and coyote > 0
+	var jumped := jump_buffer > 0 and (coyote > 0 or echo_jump)
 	if jumped:
 		velocity.y = -JUMP - boost
 		hold_left = HOLD_FRAMES
 		jump_buffer = 0
 		coyote = 0
 		floor_index = -1
-		cue.emit("jump")
+		cue.emit("spring" if echo_jump else "jump")
 	# A held run should not walk the rider off the instant the bell
 	# catches the jumping echo. Jumping or steering again lets go.
 	if floor_index < 0 or axis != ride_axis:

@@ -542,7 +542,7 @@ func _machines() -> void:
 			draw_rect(Rect2(pad - Vector2(9, 2), Vector2(18, 3)), P[14])
 			draw_rect(Rect2(pad - Vector2(9, 2), Vector2(18, 1)), P[15])
 	if run.room.clock_ride:
-		_cap(run.hand_at(run.frame_index()) / GRID, ClockRun.HAND_WIDTH, run.room.hand_waits or run.door_open)
+		_cap(run.hand_at(run.frame_index()) / GRID, run.hand_width, run.room.hand_waits or run.door_open)
 
 
 func _draw_trail() -> void:

@@ -30,7 +30,7 @@ var focused := true
 
 func _ready() -> void:
 	add_to_group("kit_sim")
-	Kit.sim_version = 11
+	Kit.sim_version = 12
 	view = TowerView.new()
 	add_child(sound)
 	add_child(view)
@@ -131,7 +131,7 @@ func kit_checksum() -> int:
 		room_index, view.opening, ending, run.time, run.pos, run.velocity, run.powered,
 		run.lift_x, run.lift_y, run.history.size(), run.strikes, run.struck_at, run.floor_index,
 		run.door_open, menu.page, menu.practice,
-		[menu.hall.floor_start, menu.hall.pos, menu.hall.velocity, menu.hall.time] if menu.hall else []
+		[menu.hall.floor_start, menu.hall.pos, menu.hall.velocity, menu.hall.time, menu.hall.echo_ready] if menu.hall else []
 	])
 
 

@@ -24,6 +24,7 @@ func _ready() -> void:
 		"three_high": three_high,
 		"old_checkpoints": old_checkpoints,
 		"practice_save": practice_save,
+		"hall_crossing": hall_crossing,
 		"return_ferry": return_ferry,
 		"crossing": crossing,
 		"rescue": rescue,
@@ -403,6 +404,27 @@ func crossing() -> void:
 	check(sim.pos == sim.room.start and not sim.door_open, "Unwind both transformations on undo")
 
 
+func hall_crossing() -> void:
+	var hall := HallRun.new(0)
+	sim = hall
+	for i in 36:
+		hall.walk(1, false)
+	for i in 45:
+		hall.walk(0, false)
+	check(hall.on_hand(), "Walk onto the hand and ride it past six o'clock")
+	var halfway := hall.pos
+	for i in 69:
+		hall.walk(0, false)
+	check(hall.pos.x > halfway.x and hall.pos.y < halfway.y, "Follow the climb without steering")
+	for i in 28:
+		hall.walk(1, false)
+	check(hall.door_at_feet() == 5, "Walk off at the opposite arch without a timed jump")
+	hall.drop = true
+	for i in 36:
+		hall.walk(0, false)
+	check(hall.floor_index == 0, "Drop from the high stair to the floor")
+
+
 func practice_save() -> void:
 	var tower := Chamber.tower()
 	var directory := "user://practice-%d" % OS.get_process_id()
@@ -429,24 +451,22 @@ func practice_save() -> void:
 	var story := sim
 	var at := sim.time
 	press(game, KEY_TAB)
-	press(game, KEY_DOWN)
-	for frame in 36:
-		game._physics_process(ClockRun.DT)
 	var hall := game.menu.hall
-	check(hall.door_at_feet() == 5, "Drop from the third arch to the sixth")
 	var lower := hall.pos
 	press(game, KEY_A)
-	for frame in 10:
+	for frame in 7:
 		game._physics_process(ClockRun.DT)
 	press(game, KEY_ENTER)
 	check(game.menu.hall == hall and hall.pos.y < lower.y and hall.door_at_feet() == -1,
 		"The remapped jump leaves the door and Enter in midair cannot pick it")
-	for frame in 60:
-		game._physics_process(ClockRun.DT)
-	check(hall.door_at_feet() == 2, "A tap makes the upper deck")
-	for frame in 120:
+	press(game, KEY_A)
+	for frame in 16:
 		hall.walk(-1, false)
-	check(hall.door_at_feet() == 0 and story.time == at, "Run past the middle door without advancing the story")
+	check(hall.pos.y < HallRun.DOORS[0].y * HallRun.GRID, "A quick second tap launches the cat over the high stair")
+	press(game, KEY_A)
+	for frame in 32:
+		game._physics_process(ClockRun.DT)
+	check(hall.door_at_feet() == 0 and story.time == at, "A third tap cannot postpone landing at the first arch")
 	press(game, KEY_ENTER)
 	game.sound.stop_all()
 	sim = game.run
