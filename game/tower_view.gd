@@ -7,6 +7,7 @@ const BELL_COLLAR := preload("res://assets/art/collar.png")
 const PARTS_SHEET := preload("res://assets/art/hardware.png")
 const SHADOW := preload("res://assets/art/winder.png")
 const LETTERS := preload("res://assets/art/m5x7.ttf")
+const Action := TowerKeys.Action
 const GRID := 3
 const RING_SECONDS := 0.48
 const RETRY_SECONDS := 0.2
@@ -37,6 +38,7 @@ var notice := ""
 var notice_for := 0.0
 var hint_level := 0
 var stopped := false
+var menu := TowerMenu.new()
 var settings: Keepsake
 var reduced: bool:
 	get:
@@ -530,29 +532,31 @@ func next_hint() -> void:
 	notice_for = 0
 
 
-func _spring_prompt() -> void:
+func _spring_prompt(hint: String) -> void:
 	if run.door_open and run.frame_index() >= run.history[0].feet.size() - 1:
 		if run.riding_stack():
-			_prompt("SPACE  Leap right", GOLD)
+			_prompt(settings.keys.label(Action.JUMP) + "  Leap right", GOLD)
 	elif run.riding_stack():
 		_prompt("Hold on.", GOLD)
 	elif run.history.is_empty():
-		_prompt("Run right. Jump from gold.    H  Hint", GOLD)
+		_prompt("Run right. Jump from gold.    " + hint, GOLD)
 	elif run.history.size() == 1:
-		_prompt("Land on the runner.    H  Hint", MINT)
+		_prompt("Land on the runner.    " + hint, MINT)
 	else:
-		_prompt("Ride both echoes to the spring.    H  Hint", MINT)
+		_prompt("Ride both echoes to the spring.    " + hint, MINT)
 
 
 func _hud() -> void:
 	_header()
+	var keys := settings.keys
+	var hint := keys.label(Action.HINT) + "  Hint"
 	if notice_for > 0.0:
 		_prompt(notice, GOLD)
 	elif hint_level > 0:
-		var action := "H  More" if hint_level < run.room.hints.size() else "H  Hide"
+		var action := keys.label(Action.HINT) + ("  More" if hint_level < run.room.hints.size() else "  Hide")
 		_prompt(run.room.hints[hint_level - 1] + "    " + action, WHITE)
 	elif run.room.stack_ride:
-		_spring_prompt()
+		_spring_prompt(hint)
 	elif run.room.rescue:
 		if run.freed:
 			_prompt("The door is open.", GOLD)
@@ -567,32 +571,34 @@ func _hud() -> void:
 			_prompt("Stay until the last bell.", GOLD)
 	elif run.history.is_empty():
 		if run.room.lower_runway:
-			_prompt("Run right. Jump from gold.    H  Hint", GOLD)
+			_prompt("Run right. Jump from gold.    " + hint, GOLD)
 		elif run.room.catch_jump:
-			_prompt("Jump from the gold marks.    H  Hint", GOLD)
+			_prompt("Jump from the gold marks.    " + hint, GOLD)
 		elif run.room.bell_zone.has_area():
-			_prompt("Stand between the gold marks.    H  Hint", GOLD)
+			_prompt("Stand between the gold marks.    " + hint, GOLD)
 		elif chapter == 0:
-			_prompt("A D  Move    SPACE  Jump    H  Hint", WHITE)
+			_prompt("%s %s  Move    %s  Jump    %s" % [
+				keys.label(Action.LEFT), keys.label(Action.RIGHT), keys.label(Action.JUMP), hint
+			], WHITE)
 			if run.floor_index >= 0 and age - entered > 0.35:
 				_callout("Wait for %d bells" % run.bell_count(), run.room.plates[0], 35)
 		else:
-			_prompt("H  Hint    ESC  Pause", WHITE)
+			_prompt(hint + "    ESC  Pause", WHITE)
 	elif run.room.lower_runway and run.floor_index == run.room.stone.size():
-		_prompt("SPACE  Leap", GOLD)
+		_prompt(keys.label(Action.JUMP) + "  Leap", GOLD)
 	elif run.room.lower_runway and not run.active:
-		_prompt("Jump from the edge.    Backspace  Undo    H  Hint", MINT)
+		_prompt("Jump from the edge.    " + keys.label(Action.UNDO) + "  Undo    " + hint, MINT)
 	elif not run.active and chapter == 0 and run.room.door_mask != 0:
-		_prompt("D   Run with your echo.    SPACE   Jump", MINT)
+		_prompt(keys.label(Action.RIGHT) + "   Run with your echo.    " + keys.label(Action.JUMP) + "   Jump", MINT)
 	elif not run.active:
-		_prompt("Move to wake your echo.    H  Hint", MINT)
+		_prompt("Move to wake your echo.    " + hint, MINT)
 	elif (
 		run.room.clock_ride and not run.room.hand_waits and run.door_open
 		and run.time > absi(Recording.LENGTH / 2 - run.room.hand_offset) + 22 and run.floor_index == 0
 	):
-		_prompt("R  Retry     Your echo stays.", MINT)
+		_prompt(keys.label(Action.RETRY) + "  Retry     Your echo stays.", MINT)
 	else:
-		_prompt("R  Retry    Backspace  Undo    H  Hint", WHITE)
+		_prompt(keys.label(Action.RETRY) + "  Retry    " + keys.label(Action.UNDO) + "  Undo    " + hint, WHITE)
 
 
 func _title() -> void:
@@ -638,13 +644,12 @@ func _tower_card() -> void:
 	if opening:
 		_actor(Vector2(205, 312), Recording.idle_pose(tick), false, false)
 		_title()
-		var prompt := "Enter the tower" if chapter == 0 else "Continue   " + run.room.title
-		_label("SPACE or click   " + prompt, 160, 165, WHITE)
+		menu.draw_card(self)
 	elif coda_time < LAST_TICK:
 		_label("You both left.", 160, 142, GOLD)
 	else:
 		_label("You both left. The clock kept ticking.", 160, 142, MINT)
-		_label("SPACE or click   Play again", 160, 165, WHITE)
+		menu.draw_card(self)
 
 
 func _end_card() -> void:
@@ -664,7 +669,7 @@ func _end_card() -> void:
 
 
 func _pause_controls() -> String:
-	return "Backspace   Undo echo in play"
+	return settings.keys.label(Action.UNDO) + "   Undo echo"
 
 
 func _echoes() -> void:
@@ -709,6 +714,9 @@ func _draw_snap() -> void:
 func _draw() -> void:
 	if not run:
 		return
+	if menu.page in [TowerMenu.Page.ROOMS, TowerMenu.Page.OPTIONS, TowerMenu.Page.CONTROLS]:
+		menu.draw_panel(self)
+		return
 	if opening:
 		_tower_card()
 		return
@@ -744,19 +752,11 @@ func _draw() -> void:
 		_actor(run.pos, pose, false, run.contacts != 0)
 	draw_set_transform(Vector2.ZERO)
 	draw_rect(Rect2(0, 166, 320, 14), P[0])
-	if stopped and not run.finished:
+	if menu.page == TowerMenu.Page.PAUSE:
 		_header()
-		draw_rect(Rect2(38, 48, 244, 82), P[3])
-		draw_rect(Rect2(39, 49, 242, 80), P[0])
-		_label("TIME STANDS STILL", 160, 63, P[11])
-		_label("ESC Resume   R Restart   F11 Fullscreen", 160, 80, P[12])
-		var audio := "OFF" if settings.mute else "ON"
-		var motion := "REDUCED" if reduced else "FULL"
-		_label("M Sound %s   V Motion %s" % [audio, motion], 160, 93, P[15])
-		_label("T Tick " + ("QUIET" if settings.quiet else "NORMAL") + "   H Hint in play", 160, 106, P[12])
-		_label(_pause_controls(), 160, 119, P[12])
-	else:
-		_hud()
+		menu.draw_pause(self)
+		return
+	_hud()
 	if warp > 0 and not reduced:
 		var border := roundi(warp * 3)
 		draw_rect(Rect2(0, 0, 320, 180), P[14], false, border + 1)

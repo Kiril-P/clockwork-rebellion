@@ -24,6 +24,8 @@ const GAINS := {
 }
 
 var music := AudioStreamPlayer.new()
+var sample := AudioStreamPlayer.new()
+var sample_timer := Timer.new()
 var voices: Dictionary = {}
 var settings: Keepsake
 var winding := 0
@@ -33,6 +35,10 @@ var silent := false
 func _ready() -> void:
 	music.stream = preload("res://assets/audio/belfry.ogg")
 	add_child(music)
+	add_child(sample)
+	add_child(sample_timer)
+	sample_timer.one_shot = true
+	sample_timer.timeout.connect(stop_preview)
 	for key in GAINS:
 		var voice := AudioStreamPlayer.new()
 		voice.stream = load("res://assets/audio/%s.wav" % key)
@@ -96,6 +102,22 @@ func play(key: String) -> void:
 		voices[key].play()
 
 
+func preview(key: String) -> void:
+	if silent:
+		return
+	var source: AudioStreamPlayer = music if key == "music" else voices[key]
+	sample.volume_db = source.volume_db
+	if sample.stream != source.stream or not sample.playing:
+		sample.stream = source.stream
+		sample.play()
+	sample_timer.start(2.0)
+
+
+func stop_preview() -> void:
+	sample.stop()
+	sample_timer.stop()
+
+
 func pause_room(paused: bool) -> void:
 	music.stream_paused = paused
 	for voice in voices.values():
@@ -104,6 +126,7 @@ func pause_room(paused: bool) -> void:
 
 func stop_all() -> void:
 	silent = true
+	stop_preview()
 	music.stop()
 	for voice in voices.values():
 		voice.stop()
