@@ -8,6 +8,17 @@
 - “try out different things and we can playtest and try and zoom in on 1.” The separate dial exercise was confusing. Keep the runner and the effect of every action visible in one room.
 - “Push it closer to #5 with a larger runner and flowing scarf.” The larger silhouette still matters. The first runner and both later scarf designs were rejected.
 
+## Six doors per floor · 16 December 2026
+
+Kiril chose “A · Six doors per floor” from the Godot sheet, with its shared options, controls and late-tower lighting. Use four galleries with two rows of three arches. The cat stands by the selected door. The little gold marker points to the story, and completed doors glow mint. Keep every door accessible. A visit can earn a clear while the story holds the current attempt in memory.
+
+Use the same Dusk masonry, hardware and m5x7 lettering from the title through the last room. The 20 px cat takes a step into position while the camera stays still. Each clear lights one pin on the dial. More chain wheels and voices join the tick upstairs. Show the first helper behind the glass for longer as the player climbs, then silence everything at the release.
+
+| Gallery and options | Glassworks and controls |
+| --- | --- |
+| ![Six doors on the second floor](bell-collar/rooms.png) | ![The cat on a reversed reflection](bell-collar/glassworks.png) |
+| ![Volume and motion options](bell-collar/options.png) | ![Rebinding a key](bell-collar/controls.png) |
+
 ## Three High · 16 December 2026
 
 Kiril chose “B · Three High — ride an echo riding an echo” after finishing the nine-room story. Put it between Rescue and The Long Hand. The middle cat must ride the first through takeoff. The third must be aboard as they reach the spring. Three mint lights by the arch confirm the launch. Give the player the high note and the leap prompt together at the top, where even a short jump can make the crossing. Keep The Winder last.

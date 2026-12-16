@@ -14,10 +14,14 @@ Kiril chose “Bell collar · 20 px, warm highlights” on 15 December 2026. Thi
 - **Art.** [OboroPixel’s free cat](https://oboropixel.itch.io/character-animations) allows edits and game use. Keep the pack out of standalone distributions. Use the top strip of [the cat master](../tests/runner_study/sources/costumes.png). Match the original ears, amber brows, cream muzzle and alternating four-paw stride when filling a gap. [Conversion and source credits](pixel-sources.md).
 - **Inks.** Outline `#0d0e21`. Masonry `#15132d #28264c #424374 #52618b`. Distant roofs and glass `#385e75 #598591 #86b99f`. Leather and brass `#6d3748 #b45b47 #ef9046 #fde18d`. Cream fur and door light `#fff5c3`, collar and final seconds `#ff4351`. Recordings, powered circuits and solid echo ledges `#1cc7cd #a6ffed`.
 - **Light and motion.** Warm foreground against a cool dusk skyline. One dark outside pixel, material colours inside. Hard light steps and opaque pixels. A short gold trail and thin rewind rim yield to reduced motion. Keep the camera steady. The clock moves in time with the puzzle.
-- **Interface.** [Daniel Linssen’s m5x7](https://managore.itch.io/m5x7) at 16 px without smoothing. Top bar for room name, time left and echo slots. One changing prompt below the platforms. Dark pause panel with a single-pixel rule. Keep all instructions in the same face.
+- **Interface.** [Daniel Linssen’s m5x7](https://managore.itch.io/m5x7) at 16 px without smoothing. Top bar for room name, time left and echo slots. One changing prompt below the platforms. Frame the pause and options panels with a brass rule. Keep all instructions in the same face.
 - **Composition.** An enormous working dial between two windows. Keep the entire route readable in the room. No separate timing editor. Use the exact same cat for the player, stored helpers and the winder.
 - **Boundaries.** Kiril rejected the standalone dial on 14 December (“am very confused by whatever this is”) and inconsistent runners on 15 December (“the art isnt consistent at all with each other”, “its too AI!!”). Avoid different pixel sizes, generated animation sheets, soft outlines, a simulated ribbon over the sprite and enlarged replacement leads.
 - **[Opening and ending](decisions.md#the-same-clock--15-december-2026).** Kiril chose A on 15 December. Frame the clock with stone ledges and an open arch. Use m5x7 at 32 px for the gold title. The same view comes back with empty ledges when the tower falls silent.
+
+## Six doors per floor · 16 December 2026
+
+Kiril selected the [gallery, controls and later rooms](decisions.md#six-doors-per-floor--16-december-2026). Use the tower’s own hardware and gold selection arrow, a steady camera and a 3 × 2 gallery. Each floor has its own six-door count. The story marker and the cat’s selection must remain distinguishable. Test by finding Three High. Late chains, pin lights and the silhouette stay behind the platforms, leaving the clock hands and solid mint caps readable.
 
 ## Godot reference frames
 

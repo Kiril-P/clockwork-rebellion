@@ -1,10 +1,18 @@
-# Clockwork Rebellion · 0.3.0
+# Clockwork Rebellion · 0.4.0
 
-Play as [Bell collar in Dusk](STYLE_LOCK.md) in all ten rooms. Open `project.godot` in Godot 4.7.2 and press F5. Press Space or click to enter or continue. The clock starts on your first move. Wait on the left switch for two bells, then jump right on the next lap. [Controls and checks](../README.md) · [Playthrough with spoilers](design.md).
+Play as [Bell collar in Dusk](STYLE_LOCK.md) in all 24 rooms. Open `project.godot` in Godot 4.7.2 and press F5. Press Space or click to enter or continue. The clock starts on your first move. Wait on the left switch for two bells, then jump right on the next lap. [Controls and checks](../README.md) · [Playthrough with spoilers](design.md).
+
+## Four floors · 16 December 2026
+
+Press Tab for [six doors per floor](decisions.md#six-doors-per-floor--16-december-2026). Q and E switch floors. The gold marker is your story checkpoint. Practice another room and leave through its door or choose Back to story to return to the same attempt. Options includes key bindings, three volume controls, motion and fullscreen.
+
+The new rooms introduce transfers between runners, a ferry controlled by a recording, reversed falls and reflected jumps. Three High is now door 10. The Winder remains last. Older saves resume by room name. Saves from a finished earlier story can only identify the start of the next climb.
+
+The 25 automated tests passed on a clean Godot 4.7.2 import. A keyboard run through the Mac pack used remapped keys, closed after door 12, and reloaded the same first recording in The Winder. The local browser build retained its controls and room stamps after reloading. The 11,311 gameplay and 1,205 menu frames used only the 16 tower colours.
 
 ## Three High · 16 December 2026
 
-Open [Three High](../scenes/three_high.tscn) and press F6 for room seven alone. In the story it follows Rescue. Existing saves from either earlier version resume in the same room. Players already past Rescue can use the practice scene to try the new ride.
+Open [Three High](../scenes/three_high.tscn) and press F6 for the spring puzzle alone. It was room seven in 0.3.0. Existing saves from either earlier version resume in the same room. Players already past Rescue can use the practice scene to try the new ride.
 
 All 22 tests passed on Godot 4.7.2. A keyboard run closed after Rescue, resumed at Three High and carried the exact first recording through The Winder. The Web export also resumed at Three High, cleared the spring and reloaded at The Long Hand. The local universal Mac app passed signature verification.
 
