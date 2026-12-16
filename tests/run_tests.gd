@@ -23,6 +23,7 @@ func _ready() -> void:
 		"rising_catch": rising_catch,
 		"three_high": three_high,
 		"old_checkpoints": old_checkpoints,
+		"practice_save": practice_save,
 		"return_ferry": return_ferry,
 		"crossing": crossing,
 		"rescue": rescue,
@@ -400,6 +401,66 @@ func crossing() -> void:
 	check(sim.finished, "Jump off the rising reflection and reach the door")
 	sim.undo()
 	check(sim.pos == sim.room.start and not sim.door_open, "Unwind both transformations on undo")
+
+
+func practice_save() -> void:
+	var tower := Chamber.tower()
+	var directory := "user://practice-%d" % OS.get_process_id()
+	DirAccess.make_dir_recursive_absolute(directory)
+	var path := directory.path_join("tower-v1.sav")
+	var before := Keepsake.new()
+	before.first = Keepsake._recover({}, tower[0])
+	before.next_room = 2
+	before.keys.bind(TowerKeys.Action.JUMP, KEY_A)
+	before.write_to(path, tower)
+
+	var game := preload("res://game/main.gd").new()
+	var original_root := Kit.user_root
+	Kit.user_root = directory
+	add_child(game)
+	Kit.user_root = original_root
+	# Simulate the trip in one frame without scheduling a roomful of sounds.
+	game.sound.stop_all()
+	press(game, KEY_ENTER)
+	sim = game.run
+	travel(90)
+	wait_frames(100)
+	travel(395)
+	var story := sim
+	var at := sim.time
+	press(game, KEY_TAB)
+	press(game, KEY_LEFT)
+	press(game, KEY_LEFT)
+	press(game, KEY_ENTER)
+	game.sound.stop_all()
+	sim = game.run
+	check(sim.room.title == "The first echo", "Visit an earlier door")
+	travel(152)
+	wait_frames(60)
+	travel(487)
+	travel(857, true)
+	check(sim.finished, "Solve the practice room")
+	for frame in 50:
+		game._physics_process(ClockRun.DT)
+	press(game, KEY_ESCAPE)
+	check(game.run == story and story.time == at and story.history.size() == 1, "Resume inside the lap")
+	var after := Keepsake.new()
+	after.load_from(path, tower)
+	check(after.next_room == 2 and after.first != null, "Keep the story checkpoint")
+	if after.first:
+		check(after.first.feet == before.first.feet, "Practice cannot replace the winder")
+	check(after.cleared.has("The first echo"), "Stamp the practice door")
+	check(after.keys.codes[0] == KEY_SPACE and after.keys.codes[2] == KEY_A, "Preserve the key swap")
+	game.free()
+	DirAccess.remove_absolute(path)
+	DirAccess.remove_absolute(directory)
+
+
+func press(game: Node, key: Key) -> void:
+	var event := InputEventKey.new()
+	event.keycode = key
+	event.pressed = true
+	game._unhandled_key_input(event)
 
 
 func old_checkpoints() -> void:

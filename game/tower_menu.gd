@@ -23,11 +23,17 @@ const ROW_HEIGHT := 15
 var tower: Array[Chamber]
 var page := Page.NONE
 var parent := Page.NONE
-var selection := 0
+var selection := 0:
+	set(value):
+		if page == Page.ROOMS and selection != value:
+			arrival = 0
+		selection = value
 var listening := false
 var message := ""
 var practice := false
 var dragging := false
+var arrival := 0
+var shown_fullscreen := false
 
 
 func show(next: Page, row := 0) -> void:
@@ -35,6 +41,7 @@ func show(next: Page, row := 0) -> void:
 		parent = page
 	page = next
 	selection = row
+	arrival = 0
 	listening = false
 	message = ""
 	dragging = false
@@ -197,8 +204,8 @@ func _gallery(v: TowerView) -> void:
 	_strip(v, 0, 20)
 	v._label(names[floor_index] + "    " + Chamber.FLOORS[floor_index].to_upper(), 160, 13, GOLD)
 	v._label("ROOMS", 38, 13, WHITE)
-	_arrow(v, 98, 10, -1)
-	_arrow(v, 219, 10, 1)
+	_arrow(v, 85, 10, -1)
+	_arrow(v, 232, 10, 1)
 	var count := 0
 	for i in PER_FLOOR:
 		var number := floor_start() + i
@@ -220,7 +227,10 @@ func _gallery(v: TowerView) -> void:
 			v.draw_rect(Rect2(x - 1, y - 44, 3, 1), GOLD)
 			v.draw_rect(Rect2(x, y - 43, 1, 1), WHITE)
 		if focus:
-			v._actor(Vector2(x - 19, y) * v.GRID, 1, false, false)
+			var tick := 16 if v.reduced else arrival
+			var approach := maxi(0, 12 - tick)
+			var pose := 9 + tick / 2 if approach else Recording.idle_pose(tick)
+			v._actor(Vector2(x - 19 - approach, y) * v.GRID, pose, false, false)
 			_arrow(v, x - 40, y - 12, 1)
 			v.draw_rect(Rect2(x - 38, y, 76, 2), GOLD)
 		v.draw_rect(Rect2(x - 12, y - 30, 25, 12), P[0])
@@ -284,6 +294,7 @@ func _option_value(v: TowerView, row: int, y: int) -> void:
 	elif row == Option.MOTION:
 		v._label("Reduced" if v.reduced else "Full", 197, y, MINT)
 	elif row == Option.SCREEN:
-		v._label("Full" if fullscreen() else "Window", 197, y, MINT)
+		shown_fullscreen = fullscreen()
+		v._label("Full" if shown_fullscreen else "Window", 197, y, MINT)
 	else:
 		v._label("Edit", 197, y, MINT)

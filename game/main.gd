@@ -277,6 +277,8 @@ func _choose() -> void:
 
 
 func _navigate(key: int) -> void:
+	var start := menu.selection
+	var page := menu.page
 	if key == KEY_ESCAPE:
 		_back()
 	elif key in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER]:
@@ -294,6 +296,8 @@ func _navigate(key: int) -> void:
 		menu.move(-Chamber.ROOMS_PER_FLOOR if key in [KEY_Q, KEY_PAGEUP] else Chamber.ROOMS_PER_FLOOR)
 	elif menu.page == Page.PAUSE and save.keys.action_for(key) == Action.RETRY:
 		enter(room_index)
+	if page == menu.page and start != menu.selection:
+		sound.preview("step")
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -429,6 +433,13 @@ func _tick() -> void:
 
 func _physics_process(dt: float) -> void:
 	if view.stopped:
+		if menu.page == Page.ROOMS and not save.reduced:
+			menu.arrival += 1
+			if menu.arrival < 13 or menu.arrival % 8 == 0:
+				view.queue_redraw()
+		elif menu.page == Page.OPTIONS and TowerMenu.fullscreen() != menu.shown_fullscreen:
+			# The browser may accept fullscreen after the input frame.
+			view.queue_redraw()
 		return
 	if ending:
 		view.coda_time += dt
