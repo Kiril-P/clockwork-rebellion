@@ -497,6 +497,20 @@ func _door(foot: Vector2) -> void:
 	draw_texture_rect_region(PARTS_SHEET, Rect2(top + Vector2(0, 16), base.size), base)
 
 
+func _switch(index: int) -> void:
+	var pad := (run.room.plates[index] / GRID).round()
+	var on := bool(run.powered & (1 << index))
+	var width := roundi(2 * run.room.plate_half_width / GRID)
+	var left := pad - Vector2(width / 2, 2 if on else 4)
+	draw_rect(Rect2(left - Vector2.ONE, Vector2(width + 2, 6)), P[0])
+	draw_rect(Rect2(left, Vector2(width, 4)), P[8])
+	draw_rect(Rect2(left, Vector2(width, 2)), MINT if on else GOLD)
+	for x in range(3, width - 2, 5):
+		draw_rect(Rect2(left + Vector2(x, 1), Vector2(2, 2)), P[14] if on else P[10])
+	for x in [0, width - 2]:
+		draw_rect(Rect2(left + Vector2(x, 1), Vector2(2, 2)), P[9])
+
+
 func _machines() -> void:
 	var door := (run.room.exit / GRID).round()
 	if run.room.rescue and not run.freed:
@@ -535,12 +549,7 @@ func _machines() -> void:
 		_hardware("ivy", Vector2(300, 133))
 	_door(door)
 	for i in run.room.plates.size():
-		var pad := (run.room.plates[i] / GRID).round()
-		var on := bool(run.powered & (1 << i))
-		_hardware("switch", pad - Vector2(10, 4 if on else 6))
-		if on:
-			draw_rect(Rect2(pad - Vector2(9, 2), Vector2(18, 3)), P[14])
-			draw_rect(Rect2(pad - Vector2(9, 2), Vector2(18, 1)), P[15])
+		_switch(i)
 	if run.room.clock_ride:
 		_cap(run.hand_at(run.frame_index()) / GRID, run.hand_width, run.room.hand_waits or run.door_open)
 

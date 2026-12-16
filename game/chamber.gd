@@ -10,6 +10,7 @@ var start: Vector2
 var exit: Vector2
 var stone: Array[Vector3]
 var plates: Array[Vector2]
+var plate_half_width := 35.0
 # A moving platform has a rest position and a powered stop.
 var lift := Vector3.ZERO
 var low_stop := 0.0
@@ -51,6 +52,11 @@ func _init(
 	plates = switches
 	door_mask = (1 << plates.size()) - 1
 	hints.append(clue)
+
+
+func on_plate(index: int, feet: Vector2) -> bool:
+	var distance := (feet - plates[index]).abs()
+	return distance.x <= plate_half_width and distance.y <= 1.0
 
 
 static func rescue_ride() -> Chamber:
@@ -105,9 +111,12 @@ static func _gatehouse() -> Array[Chamber]:
 		Vector2(365, 450),
 		Vector2(858, 362),
 		[Vector3(-10, 450, 546), Vector3(575, 362, 400)],
-		[Vector2(152, 450)],
+		[Vector2(97, 450)],
 		"Try the switch on the left."
 	)
+	# Keep the approach edges where they were. Holding left through a
+	# lesson should keep the plate down all the way to the wall.
+	entrance.plate_half_width = 90.0
 	entrance.hints.append("Stay on the switch for two bells.")
 	entrance.hints.append("Your echo holds it. Run right and jump.")
 
@@ -129,9 +138,10 @@ static func _gatehouse() -> Array[Chamber]:
 		Vector2(348, 450),
 		Vector2(861, 193),
 		[Vector3(-10, 450, 439), Vector3(732, 193, 246)],
-		[Vector2(90, 450)],
+		[Vector2(66, 450)],
 		"The switch on the left wakes the bells."
 	)
+	weight.plate_half_width = 59.0
 	weight.bells = [3]
 	weight.hints.append("Wait for all three bells, even after the kick.")
 	weight.hints.append("Jump on as your echo lowers the lift.")

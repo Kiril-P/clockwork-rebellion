@@ -108,7 +108,7 @@ static func _recover(data: Dictionary, entrance: Chamber) -> Recording:
 			if not Rect2(0, 0, 960, 598).has_point(feet[i]) or pose < 1 or pose > Recording.BLINK:
 				break
 			echo.add(feet[i], frames[i], 0)
-		if echo.feet.size() == feet.size() and feet[-1].distance_to(entrance.plates[0]) < 37:
+		if echo.feet.size() == feet.size() and entrance.on_plate(0, feet[-1]):
 			return echo
 	# Keep a player with a missing recording able to finish the story.
 	var fallback := ClockRun.new(entrance)

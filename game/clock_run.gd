@@ -205,8 +205,7 @@ func switches_underfoot() -> int:
 		return 0
 	var mask := 0
 	for j in room.plates.size():
-		var delta := pos - room.plates[j]
-		if absf(delta.x) <= 35.0 and absf(delta.y) <= 1.0:
+		if room.on_plate(j, pos):
 			mask |= 1 << j
 	return mask
 

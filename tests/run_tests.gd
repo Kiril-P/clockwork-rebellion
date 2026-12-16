@@ -525,8 +525,14 @@ func rescue() -> void:
 	travel(315, true)
 	# Include a landing and a blink. Losing either pose must not replace the first route.
 	wait_frames(180 - sim.time)
-	travel(152)
-	wait_frames(60)
+	for i in 120:
+		sim.advance(-1, false, false)
+		if not sim.active:
+			break
+	check(sim.history.size() == 1, "Holding left to the wall must keep the bells ringing")
+	if sim.history.is_empty():
+		return
+	check(sim.history[0].feet[-1].x == ClockRun.LEFT_LIMIT, "Remember the full walk to the wall")
 	travel(487)
 	wait_frames(180 - sim.time)
 	travel(857, true)
