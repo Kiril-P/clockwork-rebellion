@@ -21,7 +21,7 @@ Kiril chose “Bell collar · 20 px, warm highlights” on 15 December 2026. Thi
 
 ## Six doors per floor · 16 December 2026
 
-Kiril selected the [gallery, controls and later rooms](decisions.md#six-doors-per-floor--16-december-2026). Use the tower’s own hardware and gold selection arrow, a steady camera and a 3 × 2 gallery. Each floor has its own six-door count. The story marker and the cat’s selection must remain distinguishable. Test by finding Three High. Late chains, pin lights and the silhouette stay behind the platforms, leaving the clock hands and solid mint caps readable.
+Kiril selected the [gallery, controls and later rooms](decisions.md#six-doors-per-floor--16-december-2026). Use the tower’s own hardware and gold selection arrow, a steady camera and a 3 × 2 gallery. Each floor has its own six-door count. The cat runs and jumps freely. Keep the story marker distinct from the arch within reach of Enter. Test by finding Three High. Late chains, pin lights and the silhouette stay behind the platforms, leaving the clock hands and solid mint caps readable.
 
 ## Godot reference frames
 

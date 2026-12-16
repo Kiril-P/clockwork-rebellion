@@ -1,14 +1,14 @@
-# Clockwork Rebellion · 0.4.0
+# Clockwork Rebellion · 0.4.1
 
 Play as [Bell collar in Dusk](STYLE_LOCK.md) in all 24 rooms. Open `project.godot` in Godot 4.7.2 and press F5. Press Space or click to enter or continue. The clock starts on your first move. Wait on the left switch for two bells, then jump right on the next lap. [Controls and checks](../README.md) · [Playthrough with spoilers](design.md).
 
 ## Four floors · 16 December 2026
 
-Press Tab for [six doors per floor](decisions.md#six-doors-per-floor--16-december-2026). Q and E switch floors. The gold marker is your story checkpoint. Practice another room and leave through its door or choose Back to story to return to the same attempt. Options includes key bindings, three volume controls, motion and fullscreen.
+Press Tab for [six doors per floor](decisions.md#six-doors-per-floor--16-december-2026). Run between doors, jump up and press S to drop. Enter opens the arch at your feet. Run off an edge or use Q and E to change floors. The gold marker is your story checkpoint. Practice another room and leave through its door or choose Back to story to return to the same attempt. Options includes key bindings, three volume controls, motion and fullscreen.
 
 The new rooms introduce transfers between runners, a ferry controlled by a recording, reversed falls and reflected jumps. Three High is now door 10. The Winder remains last. Older saves resume by room name. Saves from a finished earlier story can only identify the start of the next climb.
 
-The 25 automated tests passed on a clean Godot 4.7.2 import. A keyboard run through the Mac pack used remapped keys, closed after door 12, and reloaded the same first recording in The Winder. The local browser build retained its controls and room stamps after reloading. The 11,311 gameplay and 1,205 menu frames used only the 16 tower colours.
+The 25 automated tests passed on a clean Godot 4.7.2 import. A keyboard run through the Mac pack used remapped keys, closed after door 12, and reloaded the same first recording in The Winder. The local browser build retained its controls and room stamps after reloading. The 11,311 gameplay frames and 2,025 frames from the hall and menu runs used only the 16 tower colours. A separate keyboard pass entered all 24 doors and resumed a midair story visit with its original velocity and bell count.
 
 ## Three High · 16 December 2026
 

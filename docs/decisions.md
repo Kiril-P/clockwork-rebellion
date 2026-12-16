@@ -10,9 +10,9 @@
 
 ## Six doors per floor · 16 December 2026
 
-Kiril chose “A · Six doors per floor” from the Godot sheet, with its shared options, controls and late-tower lighting. Use four galleries with two rows of three arches. The cat stands by the selected door. The little gold marker points to the story, and completed doors glow mint. Keep every door accessible. A visit can earn a clear while the story holds the current attempt in memory.
+Kiril chose “A · Six doors per floor” from the Godot sheet, with its shared options, controls and late-tower lighting. Use four galleries with two rows of three arches. Kiril asked to move freely and enter levels with Enter. Use the same run and jump controls as the puzzles. S or Down drops to the lower row. Run through an edge or press Q or E to change floors without breaking stride. Enter opens the arch by the cat. The little gold marker points to the story, and completed doors glow mint. Keep every door accessible. A visit can earn a clear while the story holds the current attempt in memory.
 
-Use the same Dusk masonry, hardware and m5x7 lettering from the title through the last room. The 20 px cat takes a step into position while the camera stays still. Each clear lights one pin on the dial. More chain wheels and voices join the tick upstairs. Show the first helper behind the glass for longer as the player climbs, then silence everything at the release.
+Use the same Dusk masonry, hardware and m5x7 lettering from the title through the last room. The 20 px cat can stop anywhere. Keep the camera steady and the doorway dark behind the cat. Each clear lights one pin on the dial. More chain wheels and voices join the tick upstairs. Show the first helper behind the glass for longer as the player climbs, then silence everything at the release.
 
 | Gallery and options | Glassworks and controls |
 | --- | --- |
