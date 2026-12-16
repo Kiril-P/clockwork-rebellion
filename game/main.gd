@@ -25,11 +25,12 @@ var ending := false
 var pendulum := 1
 var waiting_for_press := true
 var last_direction := 0
+var focused := true
 
 
 func _ready() -> void:
 	add_to_group("kit_sim")
-	Kit.sim_version = 10
+	Kit.sim_version = 11
 	view = TowerView.new()
 	add_child(sound)
 	add_child(view)
@@ -65,11 +66,18 @@ func _notification(what: int) -> void:
 		process_mode = Node.PROCESS_MODE_DISABLED
 		get_tree().create_timer(0.12).timeout.connect(get_tree().quit)
 	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		focused = false
+		if menu.hall:
+			menu.hall.launch = false
+			menu.hall.drop = false
+			menu.hall.enter_buffer = 0
 		if menu.page == Page.NONE and not ending and transition == 0:
 			menu.show(Page.PAUSE)
 		_pause(true)
-	elif what == NOTIFICATION_APPLICATION_FOCUS_IN and menu.page in [Page.NONE, Page.CARD]:
-		_pause(false)
+	elif what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		focused = true
+		if menu.page in [Page.NONE, Page.CARD]:
+			_pause(false)
 
 
 func _pause(paused: bool) -> void:
@@ -88,6 +96,7 @@ func enter(index: int) -> void:
 
 
 func _begin_lap(index: int, lap: ClockRun) -> void:
+	sound.stop_preview()
 	menu = view.menu
 	menu.tower = tower
 	menu.practice = held_story != null
@@ -121,13 +130,18 @@ func kit_checksum() -> int:
 	return hash([
 		room_index, view.opening, ending, run.time, run.pos, run.velocity, run.powered,
 		run.lift_x, run.lift_y, run.history.size(), run.strikes, run.struck_at, run.floor_index,
-		run.door_open, menu.page, menu.practice
+		run.door_open, menu.page, menu.practice,
+		[menu.hall.floor_start, menu.hall.pos, menu.hall.velocity, menu.hall.time] if menu.hall else []
 	])
 
 
 func _show(page: TowerMenu.Page, row := 0) -> void:
+	if menu.hall and (save.keys.pressed(Action.LEFT) or save.keys.pressed(Action.RIGHT)):
+		wait_for_input()
 	menu.show(page, row)
 	_pause(page not in [Page.CARD, Page.NONE])
+	if menu.hall:
+		menu.hall.cue.connect(sound.preview)
 
 
 func _back() -> void:
@@ -173,6 +187,7 @@ func _visit(index: int) -> void:
 		held_tick = pendulum
 		held_hint = 0 if ending else view.hint_level
 	view.opening = false
+	sound.play("open")
 	enter(index)
 	view.blackout = 0
 	view.flash("Practice    TAB   Rooms", 1.4)
@@ -262,8 +277,6 @@ func _choose() -> void:
 					enter(room_index)
 				4:
 					_restore_story()
-		Page.ROOMS:
-			_visit(menu.selection)
 		Page.OPTIONS:
 			_option(1)
 		Page.CONTROLS:
@@ -274,6 +287,28 @@ func _choose() -> void:
 			else:
 				menu.listening = true
 				menu.message = ""
+
+
+func _hall_key(key: int, action: int) -> void:
+	var hall := menu.hall
+	if key == KEY_ESCAPE:
+		_back()
+	elif key in [KEY_ENTER, KEY_KP_ENTER]:
+		var door := hall.door_at_feet()
+		if door >= 0:
+			_visit(door)
+		elif hall.floor_index < 0 and hall.velocity.y > 0:
+			hall.enter_buffer = 8
+	elif action == Action.JUMP:
+		hall.launch = true
+	elif action in [Action.LEFT, Action.RIGHT]:
+		hall.direction = -1 if action == Action.LEFT else 1
+	elif key in [KEY_S, KEY_DOWN, KEY_CTRL]:
+		hall.drop = true
+	elif key in [KEY_Q, KEY_PAGEUP]:
+		hall.change_floor(-1)
+	elif key in [KEY_E, KEY_PAGEDOWN]:
+		hall.change_floor(1)
 
 
 func _navigate(key: int) -> void:
@@ -291,9 +326,7 @@ func _navigate(key: int) -> void:
 			menu.move(step)
 	elif key in [KEY_UP, KEY_W, KEY_DOWN, KEY_S]:
 		var step := -1 if key in [KEY_UP, KEY_W] else 1
-		menu.move(step * 3 if menu.page == Page.ROOMS else step)
-	elif menu.page == Page.ROOMS and key in [KEY_Q, KEY_PAGEUP, KEY_E, KEY_PAGEDOWN]:
-		menu.move(-Chamber.ROOMS_PER_FLOOR if key in [KEY_Q, KEY_PAGEUP] else Chamber.ROOMS_PER_FLOOR)
+		menu.move(step)
 	elif menu.page == Page.PAUSE and save.keys.action_for(key) == Action.RETRY:
 		enter(room_index)
 	if page == menu.page and start != menu.selection:
@@ -313,6 +346,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			view.queue_redraw()
 		return
 	if event is InputEventMouseMotion:
+		if menu.hall:
+			return
 		if menu.dragging and event.button_mask & MOUSE_BUTTON_MASK_LEFT:
 			_set_volume(floori((event.position.x - TowerMenu.BAR_X) / 7.0) + 1)
 		elif event.relative != Vector2.ZERO:
@@ -338,7 +373,7 @@ func _click(at: Vector2) -> void:
 		TowerMenu.BACK:
 			_back()
 		TowerMenu.PREVIOUS, TowerMenu.NEXT:
-			menu.move(-Chamber.ROOMS_PER_FLOOR if row == TowerMenu.PREVIOUS else Chamber.ROOMS_PER_FLOOR)
+			menu.hall.change_floor(-1 if row == TowerMenu.PREVIOUS else 1)
 		TowerMenu.MUTE:
 			save.mute = not save.mute
 			_settings_changed()
@@ -353,6 +388,9 @@ func _click(at: Vector2) -> void:
 			if menu.page == Page.CARD:
 				_turn_page()
 		_:
+			if menu.hall:
+				_visit(row)
+				return
 			menu.selection = row
 			if menu.page == Page.OPTIONS and row <= Option.TICKING:
 				if at.x >= TowerMenu.BAR_X and at.x < TowerMenu.BAR_X + 70:
@@ -397,6 +435,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			_show(Page.ROOMS, room_index)
 	elif ending and menu.page == Page.CARD and action == Action.RETRY:
 		_turn_page()
+	elif menu.hall:
+		_hall_key(key, action)
 	elif menu.page != Page.NONE:
 		_navigate(key)
 	elif key == KEY_ESCAPE:
@@ -423,7 +463,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 func movement() -> int:
 	var right := save.keys.pressed(Action.RIGHT)
 	var left := save.keys.pressed(Action.LEFT)
-	return last_direction if right and left else int(right) - int(left)
+	if right and left:
+		return menu.hall.direction if menu.hall else last_direction
+	return int(right) - int(left)
 
 
 func _tick() -> void:
@@ -433,10 +475,12 @@ func _tick() -> void:
 
 func _physics_process(dt: float) -> void:
 	if view.stopped:
-		if menu.page == Page.ROOMS and not save.reduced:
-			menu.arrival += 1
-			if menu.arrival < 13 or menu.arrival % 8 == 0:
-				view.queue_redraw()
+		if menu.hall and focused:
+			sound.hall_tick(pendulum + menu.hall.time)
+			var door := menu.hall.walk(movement(), save.keys.pressed(Action.JUMP))
+			if door >= 0:
+				_visit(door)
+			view.queue_redraw()
 		elif menu.page == Page.OPTIONS and TowerMenu.fullscreen() != menu.shown_fullscreen:
 			# The browser may accept fullscreen after the input frame.
 			view.queue_redraw()

@@ -25,6 +25,7 @@ const GAINS := {
 
 var music := AudioStreamPlayer.new()
 var sample := AudioStreamPlayer.new()
+var hall_clock := AudioStreamPlayer.new()
 var sample_timer := Timer.new()
 var voices: Dictionary = {}
 var settings: Keepsake
@@ -36,9 +37,10 @@ func _ready() -> void:
 	music.stream = preload("res://assets/audio/belfry.ogg")
 	add_child(music)
 	add_child(sample)
+	add_child(hall_clock)
 	add_child(sample_timer)
 	sample_timer.one_shot = true
-	sample_timer.timeout.connect(stop_preview)
+	sample_timer.timeout.connect(sample.stop)
 	for key in GAINS:
 		var voice := AudioStreamPlayer.new()
 		voice.stream = load("res://assets/audio/%s.wav" % key)
@@ -102,6 +104,15 @@ func play(key: String) -> void:
 		voices[key].play()
 
 
+func hall_tick(frame: int) -> void:
+	if silent or frame % ClockRun.BEAT != 0:
+		return
+	var source: AudioStreamPlayer = voices.tick if frame / ClockRun.BEAT % 2 == 0 else voices.tock
+	hall_clock.stream = source.stream
+	hall_clock.volume_db = source.volume_db
+	hall_clock.play()
+
+
 func preview(key: String) -> void:
 	if silent:
 		return
@@ -114,6 +125,7 @@ func preview(key: String) -> void:
 
 
 func stop_preview() -> void:
+	hall_clock.stop()
 	sample.stop()
 	sample_timer.stop()
 

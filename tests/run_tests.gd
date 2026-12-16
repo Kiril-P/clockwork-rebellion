@@ -429,8 +429,24 @@ func practice_save() -> void:
 	var story := sim
 	var at := sim.time
 	press(game, KEY_TAB)
-	press(game, KEY_LEFT)
-	press(game, KEY_LEFT)
+	press(game, KEY_DOWN)
+	for frame in 36:
+		game._physics_process(ClockRun.DT)
+	var hall := game.menu.hall
+	check(hall.door_at_feet() == 5, "Drop from the third arch to the sixth")
+	var lower := hall.pos
+	press(game, KEY_A)
+	for frame in 10:
+		game._physics_process(ClockRun.DT)
+	press(game, KEY_ENTER)
+	check(game.menu.hall == hall and hall.pos.y < lower.y and hall.door_at_feet() == -1,
+		"The remapped jump leaves the door and Enter in midair cannot pick it")
+	for frame in 60:
+		game._physics_process(ClockRun.DT)
+	check(hall.door_at_feet() == 2, "A tap makes the upper deck")
+	for frame in 120:
+		hall.walk(-1, false)
+	check(hall.door_at_feet() == 0 and story.time == at, "Run past the middle door without advancing the story")
 	press(game, KEY_ENTER)
 	game.sound.stop_all()
 	sim = game.run

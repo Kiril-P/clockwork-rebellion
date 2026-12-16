@@ -261,7 +261,7 @@ func _bell_light() -> void:
 func _backdrop() -> void:
 	draw_texture(scenery, axle - Layout.AXLE)
 	var lit := chapter + int(run.finished)
-	_wake(lit)
+	_wake(lit, machine_time)
 	_behind_glass()
 	var turn := TAU * run.time / Recording.LENGTH
 	if run.pulling_back:
@@ -278,7 +278,7 @@ func _backdrop() -> void:
 	_hub_and_gears(machine_time * TAU / 10.0)
 
 
-func _wake(lit: int) -> void:
+func _wake(lit: int, elapsed: float) -> void:
 	if lit == 0:
 		return
 	# These pins sit outside the larger bell lamps. The exit lights
@@ -288,7 +288,7 @@ func _wake(lit: int) -> void:
 		var point := axle + (Vector2.UP.rotated((i + 1) * PI / 12) * radius).round()
 		draw_rect(Rect2(point - Vector2.ONE, Vector2(4, 4)), P[0])
 		draw_rect(Rect2(point, Vector2(2, 2)), MINT if i < lit else P[9])
-		if run.finished and i + 1 == lit:
+		if run.finished and not menu.hall and i + 1 == lit:
 			draw_rect(Rect2(point - Vector2.ONE, Vector2(4, 4)), WHITE)
 	# More windows wake on each side as the cat climbs the four floors.
 	for i in mini(12, lit / 2):
@@ -298,23 +298,23 @@ func _wake(lit: int) -> void:
 		draw_rect(Rect2(window + axle - Layout.AXLE, Vector2(1, 2)), GOLD if i < 6 else MINT)
 	for i in (0 if run.freed else lit / 2):
 		var x := 38 + (i * 43) % 244
-		var y := 144 - (i * i * 7 + int(machine_time * (5 + i % 4))) % 119
+		var y := 144 - (i * i * 7 + int(elapsed * (5 + i % 4))) % 119
 		draw_rect(Rect2(x, y, 1, 2), P[10] if i % 2 else P[7])
 	if lit >= 6:
-		_winch(23, 1)
+		_winch(23, 1, elapsed)
 	if lit >= 12:
-		_winch(296, -1)
+		_winch(296, -1, elapsed)
 
 
-func _winch(x: int, direction: int) -> void:
-	var link := posmod(int(machine_time * 12) * direction, 7)
+func _winch(x: int, direction: int, elapsed: float) -> void:
+	var link := posmod(int(elapsed * 12) * direction, 7)
 	for y in range(8 + link, 127, 7):
 		draw_rect(Rect2(x - 2, y, 5, 6), P[0])
 		draw_rect(Rect2(x - 1, y, 3, 5), P[9])
 		draw_rect(Rect2(x, y + 1, 1, 3), P[1])
 		draw_rect(Rect2(x, y + 4, 1, 3), P[10])
 	var hub := Vector2(x, 128)
-	draw_set_transform(offset + hub, direction * machine_time * TAU / 8.0)
+	draw_set_transform(offset + hub, direction * elapsed * TAU / 8.0)
 	_hardware("wheel", Vector2(-19, -19))
 	draw_set_transform(offset)
 	draw_circle(hub, 5, P[0])
@@ -781,19 +781,18 @@ func _echoes() -> void:
 			_cap(run.echo_top(echo, sample_tick) / GRID, ClockRun.ECHO_WIDTH)
 
 
-func _draw_snap() -> void:
-	var progress := 1.0 - retry_left / RETRY_SECONDS
+func _draw_snap(at: Vector2, progress: float) -> void:
 	var radius := roundf(6 + progress * 16)
 	for side in [-1, 1]:
 		for i in 3:
 			var rise := roundf(4 * sin(progress * PI) + i * i * progress * 2) + i
-			var dot := snap_at + Vector2(side * (radius - 3 * i), -rise)
+			var dot := at + Vector2(side * (radius - 3 * i), -rise)
 			var width := 1 if progress > 0.5 else 2
 			draw_rect(Rect2(dot, Vector2(width, 1)), GOLD if i < 2 else P[10])
 		if progress < 0.7:
 			var length := roundf(11 * (1.0 - progress))
 			var x := -radius if side < 0 else radius - length
-			draw_rect(Rect2(snap_at + Vector2(x, -1), Vector2(length, 1)), GOLD)
+			draw_rect(Rect2(at + Vector2(x, -1), Vector2(length, 1)), GOLD)
 
 
 func _draw() -> void:
@@ -833,7 +832,7 @@ func _draw() -> void:
 		_actor(back, memory.frames[i], false, memory.switches[i] != 0)
 	else:
 		if retry_left > 0.0 and not reduced:
-			_draw_snap()
+			_draw_snap(snap_at, 1.0 - retry_left / RETRY_SECONDS)
 		_actor(run.pos, pose, false, run.contacts != 0)
 	draw_set_transform(Vector2.ZERO)
 	draw_rect(Rect2(0, 166, 320, 14), P[0])

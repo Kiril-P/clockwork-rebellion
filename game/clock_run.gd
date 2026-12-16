@@ -1,6 +1,8 @@
 class_name ClockRun
 extends RefCounted
 
+const LEFT_LIMIT := 25.0
+const RIGHT_LIMIT := 935.0
 const SPEED := 295.0
 const ACCEL := 100.0
 const BRAKE := 148.0
@@ -308,14 +310,14 @@ func _missed_catch() -> bool:
 	return room.lower_runway and not history.is_empty() and floor_index == room.jump_floor
 
 
-func _move(axis: float, jump: bool, held: bool, carried_x: float) -> bool:
+func _move(axis: float, jump: bool, held: bool, carried_x: float, boost := 0.0) -> bool:
 	if floor_index >= 0:
 		last_ground = pos
 	coyote = 7 if floor_index >= 0 else maxi(0, coyote - 1)
 	jump_buffer = 8 if jump else maxi(0, jump_buffer - 1)
 	var jumped := jump_buffer > 0 and coyote > 0
 	if jumped:
-		velocity.y = -JUMP
+		velocity.y = -JUMP - boost
 		hold_left = HOLD_FRAMES
 		jump_buffer = 0
 		coyote = 0
@@ -352,7 +354,7 @@ func _move(axis: float, jump: bool, held: bool, carried_x: float) -> bool:
 		# Settle near the centre instead of stacking two edge contacts.
 		var cap := surfaces[floor_index]
 		pos.x = move_toward(pos.x, cap.x + cap.z / 2, 4.0)
-	pos.x = clampf(pos.x, 25.0, 935.0)
+	pos.x = clampf(pos.x, LEFT_LIMIT, RIGHT_LIMIT)
 	var was_airborne := floor_index == -1
 	floor_index = -1
 	if velocity.y >= 0.0:
