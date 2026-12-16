@@ -1,6 +1,7 @@
 class_name TowerView
 extends Node2D
 
+const Guide := preload("res://game/lap_guide.gd")
 const Layout := preload("res://game/clock_layout.gd")
 const DUSK := preload("res://assets/art/dusk.png")
 const BELL_COLLAR := preload("res://assets/art/collar.png")
@@ -78,6 +79,8 @@ func flash(text: String, seconds := 1.8) -> void:
 func effect(name: String) -> void:
 	if name in ["toll", "answer", "handoff"]:
 		resonance = 1.0
+		notice_for = 0.0
+		hint_level = 0
 		handing_off = name == "handoff"
 	elif name in ["rewind", "fall", "keep"]:
 		resonance = 0.0
@@ -86,20 +89,20 @@ func effect(name: String) -> void:
 	if name not in ["handoff", "keep", "rewind", "fall"]:
 		return
 	notice_for = 0
-	if name in ["handoff", "keep"]:
-		hint_level = 0
+	entered = age
+	hint_level = 0
 	prior_pos = run.pos
 	trail.clear()
 	retry_left = RETRY_SECONDS if name in ["rewind", "fall"] else 0.0
 	rewind_path = null
 	if name == "rewind":
 		snap_at = (run.pos / GRID).round()
-	elif handing_off:
-		rewind_path = run.last_take
-	elif name == "fall" and not run.recording.feet.is_empty():
-		rewind_path = run.recording
-		if run.room.stack_ride and not run.door_open and not run.history.is_empty():
-			flash("Get on before they jump." if run.history.size() == 2 else "Let the runner pass under you.")
+		if not run.history.is_empty():
+			flash("Retry. Your recording stays." if run.history.size() == 1 else "Retry. Both echoes stay.", 0.9)
+	elif name == "fall":
+		flash(Guide.miss(run, settings.keys), 1.7)
+		if not run.recording.feet.is_empty():
+			rewind_path = run.recording
 	if rewind_path:
 		# Skip time spent waiting on the switch in the flashback only.
 		var feet := rewind_path.feet
@@ -112,13 +115,17 @@ func animate(dt: float) -> void:
 	age += dt
 	if not reduced and not run.freed:
 		machine_time += dt
+	if run.active and run.time == 1:
+		notice_for = 0
 	notice_for = maxf(0, notice_for - dt)
 	warp = maxf(0, warp - dt * 3.6)
 	resonance = maxf(0, resonance - dt / RING_SECONDS)
+	if handing_off and run.active:
+		resonance = 0.0
 	if resonance == 0:
 		handing_off = false
 	retry_left = maxf(0, retry_left - dt)
-	if reduced or (rewind_path and (run.active or (not handing_off and retry_left == 0))):
+	if reduced or run.active or retry_left == 0:
 		rewind_path = null
 		retry_left = 0.0
 	_advance_trail()
@@ -523,7 +530,7 @@ func _machines() -> void:
 		_lift()
 	for ledge in run.room.stone:
 		_stone(ledge)
-	if run.room.bell_zone.has_area() and run.bell_count():
+	if run.room.bell_zone.has_area() and run.trigger() in [ClockRun.Trigger.STAND, ClockRun.Trigger.JUMP]:
 		var zone := run.gold_strip()
 		var left := (zone.position / GRID).round()
 		var width := roundf(zone.size.x / GRID)
@@ -536,6 +543,13 @@ func _machines() -> void:
 					var height := int(age * 18 + x) % 12
 					if height < 7:
 						draw_rect(Rect2(left + Vector2(x, -height - 2), Vector2.ONE), GOLD)
+			for x in range(5, int(width) - 3, 10):
+				for j in 3:
+					draw_rect(Rect2(left + Vector2(x - j, j - 4), Vector2(1 + 2 * j, 1)), GOLD)
+		else:
+			draw_rect(Rect2(left, Vector2(width, 3)), P[8])
+			for x in range(3, int(width) - 2, 5):
+				draw_rect(Rect2(left + Vector2(x, 1), Vector2(2, 1)), P[10])
 		draw_rect(Rect2(left, Vector2(width, 1)), GOLD)
 		for edge in [left, left + Vector2(width, 0)]:
 			draw_rect(Rect2(edge - Vector2(1, 3), Vector2(3, 4)), P[8])
@@ -575,31 +589,77 @@ func _header() -> void:
 	if run.freed:
 		_label("0.0s", 160, 11, MINT)
 		return
-	if handing_off or run.strikes > 0:
-		var count := _bell_total()
-		var heard := count if handing_off else run.strikes
-		_label("BELL %d/%d" % [heard, count], 160, 11, MINT if handing_off else GOLD)
+	if run.finished:
+		_label("CLEAR", 160, 11, MINT)
+	elif handing_off:
+		_label("ECHO MADE", 160, 11, MINT)
+	elif run.strikes > 0:
+		_label("BELL %d/%d" % [run.strikes, run.bell_count()], 160, 11, GOLD)
+	elif not run.active:
+		_label("READY", 160, 11, GOLD)
 	else:
 		var seconds := (Recording.LENGTH - run.time) / 60.0
 		_label("%.1fs" % seconds, 160, 11, GOLD if seconds > 2.0 else P[13])
-	for x in [125, 195]:
-		draw_rect(Rect2(x - 9, 7, 18, 1), P[8])
+	for x in [122, 198]:
+		draw_rect(Rect2(x - 5, 7, 10, 1), P[8])
 		draw_rect(Rect2(x - 1, 6, 3, 3), P[10])
-	if run.room.rescue:
+	if not run.room.rescue:
+		_label("ECHO %d/%d" % [run.history.size(), run.room.bells.size()], 232, 11, MINT)
+	var help := "Hint"
+	if hint_level:
+		help = "More" if _has_more_hints() else "Hide"
+	var key := TowerKeys.short_name(settings.keys.codes[Action.HINT])
+	_label(key + " " + help, 286, 11, WHITE)
+
+
+func _tag(word: String, feet: Vector2, height: int, tint: Color) -> void:
+	var tip := (feet / GRID).round() - Vector2(0, height)
+	var width := roundi(letters.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x) + 8
+	var x := clampi(tip.x, width / 2 + 2, 318 - width / 2)
+	draw_rect(Rect2(x - width / 2 - 1, tip.y - 10, width + 2, 14), P[0])
+	draw_rect(Rect2(x - width / 2, tip.y - 9, width, 12), P[1])
+	_label(word, x, tip.y, tint)
+	for j in 3:
+		draw_rect(Rect2(tip.x - 2 + j, tip.y + 4 + j, 5 - 2 * j, 1), tint)
+
+
+func _markers() -> void:
+	if run.finished or rewind_path or run.freed:
 		return
-	_label("ECHOES", 264, 11, P[15])
-	for i in run.room.bells.size():
-		var tint: Color = P[15] if run.history.size() > i else P[3]
-		draw_rect(Rect2(287 + i * 11, 4, 7, 7), tint)
-		draw_rect(Rect2(288 + i * 11, 5, 5, 5), P[14] if run.history.size() > i else P[0])
-
-
-func _callout(value: String, at: Vector2, height: int) -> void:
-	var point := (at / GRID).round() - Vector2(0, height)
-	var width := ceili(letters.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x)
-	point.x = clampf(point.x, width / 2 + 3, 317 - width / 2)
-	draw_rect(Rect2(point.x - width / 2 - 3, point.y - 9, width + 6, 12), P[0])
-	_label(value, point.x, point.y, WHITE)
+	var room := run.room
+	if run.strikes and run.floor_index >= 0 and run.trigger() == ClockRun.Trigger.STAND:
+		# The short fuse fills over the same fifty frames as the bell.
+		var left := (run.pos / GRID).round() - Vector2(10, 28)
+		left.x = clampf(left.x, 2, 298)
+		var fill := roundf(20.0 * (run.time - run.struck_at) / ClockRun.BEAT)
+		draw_rect(Rect2(left - Vector2.ONE, Vector2(22, 5)), P[0])
+		draw_rect(Rect2(left, Vector2(20, 3)), P[8])
+		draw_rect(Rect2(left, Vector2(fill, 3)), GOLD)
+		return
+	if room.jump_mark and not run.history.is_empty() and run.floor_index == 0:
+		_tag("JUMP", Vector2(room.jump_mark, room.start.y), 30, GOLD)
+	if run.active:
+		return
+	if room.jump_mark:
+		_tag("YOU", run.pos, 30, GOLD)
+		if not run.history.is_empty():
+			_tag("ECHO", run.history[0].feet[-1], 30, MINT)
+	elif room.lower_runway or room.stack_ride or room.backwards:
+		_tag("YOU", run.pos, 31, GOLD)
+	if run.trigger() == ClockRun.Trigger.RIDE:
+		_tag("RIDE", run.history[0].feet[0], 38, MINT)
+	elif run.trigger() == ClockRun.Trigger.JUMP:
+		_tag("JUMP", run.gold_strip().get_center(), 21, GOLD)
+	elif run.trigger() == ClockRun.Trigger.STAND:
+		if room.bell_zone.has_area():
+			_tag("STAND", run.gold_strip().get_center(), 24, GOLD)
+		else:
+			for i in room.plates.size():
+				if not run.plate_recorded(i):
+					_tag("TOUCH" if run.bell_count() == 1 else "STAND", room.plates[i], 30, GOLD)
+	elif room.bell_zone.has_area() and not room.catch_jump:
+		var step := run.history[0]
+		_tag("LAND", run.echo_top(step, step.feet.size() - 1), 17, MINT)
 
 
 func _prompt(value: String, color: Color) -> void:
@@ -615,84 +675,42 @@ func _prompt(value: String, color: Color) -> void:
 		_label(copy, 160, 177, color)
 
 
+func _hint_index() -> int:
+	# The last clue is for the crossing. Skip instructions for switches
+	# and jumps the player has already recorded.
+	if run.freed or (not run.room.rescue and not run.bell_count()):
+		return run.room.hints.size() - 1
+	return run.history.size() + hint_level - 1
+
+
+func _has_more_hints() -> bool:
+	return _hint_index() < run.room.hints.size() - 2
+
+
 func next_hint() -> void:
-	hint_level = (hint_level + 1) % (run.room.hints.size() + 1)
+	if hint_level and not _has_more_hints():
+		hint_level = 0
+	else:
+		hint_level += 1
 	notice_for = 0
 
 
-func _spring_prompt(hint: String) -> void:
-	if run.door_open and run.frame_index() >= run.history[0].feet.size() - 1:
-		if run.riding_stack():
-			_prompt(settings.keys.label(Action.JUMP) + "  Leap right", GOLD)
-	elif run.riding_stack():
-		_prompt("Hold on.", GOLD)
-	elif run.history.is_empty():
-		_prompt("Run right. Jump from gold.    " + hint, GOLD)
-	elif run.history.size() == 1:
-		_prompt("Land on the runner.    " + hint, MINT)
-	else:
-		_prompt("Ride both echoes to the spring.    " + hint, MINT)
+func _held_input() -> bool:
+	var keys := settings.keys
+	return keys.pressed(Action.LEFT) or keys.pressed(Action.RIGHT) or keys.pressed(Action.JUMP)
 
 
 func _hud() -> void:
 	_header()
-	var keys := settings.keys
-	var hint := keys.label(Action.HINT) + "  Hint"
 	if notice_for > 0.0:
 		_prompt(notice, GOLD)
 	elif hint_level > 0:
-		var action := keys.label(Action.HINT) + ("  More" if hint_level < run.room.hints.size() else "  Hide")
-		_prompt(run.room.hints[hint_level - 1] + "    " + action, WHITE)
-	elif run.room.stack_ride:
-		_spring_prompt(hint)
-	elif run.room.rescue:
-		if run.freed:
-			_prompt("The door is open.", GOLD)
-		elif run.pulling_back:
-			_prompt("The clock is unwinding.", MINT)
-		else:
-			_prompt("You left someone behind.", WHITE)
-	elif run.strikes > 0:
-		if run.room.lift.z > 0 and run.strikes == 2:
-			_prompt("One more bell.", GOLD)
-		elif not run.room.catch_jump:
-			_prompt("Stay until the last bell.", GOLD)
-	elif run.history.is_empty():
-		if run.room.lower_runway:
-			_prompt("Run right. Jump from gold.    " + hint, GOLD)
-		elif run.room.catch_jump:
-			_prompt("Jump from the gold marks.    " + hint, GOLD)
-		elif run.room.bell_zone.has_area():
-			_prompt("Stand between the gold marks.    " + hint, GOLD)
-		elif chapter == 0:
-			_prompt("%s %s  Move    %s  Jump    %s" % [
-				keys.label(Action.LEFT), keys.label(Action.RIGHT), keys.label(Action.JUMP), hint
-			], WHITE)
-			if run.floor_index >= 0 and age - entered > 0.35:
-				_callout("Wait for %d bells" % run.bell_count(), run.room.plates[0], 35)
-		else:
-			_prompt(hint + "    ESC  Pause", WHITE)
-	elif run.room.lower_runway and run.floor_index == run.room.stone.size():
-		_prompt(keys.label(Action.JUMP) + "  Leap", GOLD)
-	elif run.room.lower_runway and not run.active:
-		_prompt("Jump from the edge.    " + keys.label(Action.UNDO) + "  Undo    " + hint, MINT)
-	elif not run.active and chapter == 0 and run.room.door_mask != 0:
-		_prompt(keys.label(Action.RIGHT) + "   Run with your echo.    " + keys.label(Action.JUMP) + "   Jump", MINT)
-	elif not run.active and run.room.backwards:
-		_prompt(keys.label(Action.JUMP) + "   Ride time backwards.    " + hint, MINT)
-	elif not run.active and run.room.mirror:
-		_prompt("Your echo changes sides.    " + hint, MINT)
-	elif not run.active and run.room.follow_up.has_area() and run.bell_count():
-		_prompt("Reach the next gold strip.    " + hint, MINT)
-	elif not run.active:
-		_prompt("Move to wake your echo.    " + hint, MINT)
-	elif (
-		run.room.clock_ride and not run.room.hand_waits and run.door_open
-		and run.time > absi(Recording.LENGTH / 2 - run.room.hand_offset) + 22 and run.floor_index == 0
-	):
-		_prompt(keys.label(Action.RETRY) + "  Retry     Your echo stays.", MINT)
+		_prompt(run.room.hints[_hint_index()], WHITE)
+	elif not run.active and age - entered > 1.2 and _held_input():
+		_prompt("Let go, then move or jump to start.", WHITE)
 	else:
-		_prompt(keys.label(Action.RETRY) + "  Retry    " + keys.label(Action.UNDO) + "  Undo    " + hint, WHITE)
+		var tint := GOLD if run.bell_count() else MINT
+		_prompt(Guide.direction(run, settings.keys), tint)
 
 
 func _title() -> void:
@@ -763,7 +781,10 @@ func _end_card() -> void:
 
 
 func _pause_controls() -> String:
-	return settings.keys.label(Action.UNDO) + "   Undo echo"
+	var keys := settings.keys
+	return "%s  Retry with echoes     %s  Undo last echo" % [
+		TowerKeys.short_name(keys.codes[Action.RETRY]), TowerKeys.short_name(keys.codes[Action.UNDO])
+	]
 
 
 func _echoes() -> void:
@@ -777,17 +798,46 @@ func _echoes() -> void:
 			pose = signi(pose) * Recording.idle_pose(int(age * 60))
 		_actor(memory.feet[i], pose, true, winding)
 	for echo in run.history:
-		# While the hand waits, show where the last toll caught each cat.
-		var sample_tick := tick if run.active else echo.feet.size() + int(age * 60)
-		# In Three High you need to see who is about to run underneath you.
-		var ready := (run.room.stack_ride or run.room.backwards) and not run.active and not handing_off
-		if ready:
-			sample_tick = 0
-		var i := echo.sample(sample_tick)
-		var pose := Recording.idle_pose(int(age * 60)) if ready else echo.pose(sample_tick)
-		_actor(run.echo_feet(echo, sample_tick), pose, true, echo.switches[i] != 0)
-		if run.room.solid_echoes and run.can_ride(echo, sample_tick):
-			_cap(run.echo_top(echo, sample_tick) / GRID, ClockRun.ECHO_WIDTH)
+		if not run.active:
+			_preview(echo)
+			# Most routes start inside the live cat. Never draw a second
+			# silhouette there or move a helper when the player starts.
+			if run.pos.distance_to(echo.feet[0]) < 30:
+				continue
+		var i := echo.sample(tick)
+		_actor(run.echo_feet(echo, tick), echo.pose(tick), true, echo.switches[i] != 0)
+		if run.room.solid_echoes and run.can_ride(echo, tick):
+			_cap(run.echo_top(echo, tick) / GRID, ClockRun.ECHO_WIDTH)
+
+
+func _preview(echo: Recording) -> void:
+	# Plot the finished playback so mirror rooms and rewinds tell the truth.
+	# Spacing by distance skips every frame spent standing on a switch.
+	var last := echo.feet[0]
+	var end := echo.feet.size() - 1
+	var index := 0
+	var pulse := int(age * 10)
+	for tick in echo.feet.size():
+		var feet := run.echo_feet(echo, tick)
+		if feet.distance_squared_to(last) < 400:
+			continue
+		last = feet
+		var point := (feet / GRID).round() - Vector2(1, 5)
+		var lit := not reduced and posmod(pulse - index, 12) < 2
+		draw_rect(Rect2(point - Vector2.ONE, Vector2(5, 4)), P[0])
+		draw_rect(Rect2(point, Vector2(3, 2 if lit else 1)), MINT if lit else P[14])
+		index += 1
+	if run.room.solid_echoes and run.can_ride(echo, end):
+		var top := (run.echo_top(echo, end) / GRID).round()
+		for x in range(-7, 7, 4):
+			draw_rect(Rect2(top + Vector2(x - 1, -1), Vector2(5, 3)), P[0])
+			draw_rect(Rect2(top + Vector2(x, 0), Vector2(3, 1)), MINT)
+	else:
+		var tip := (echo.feet[end] / GRID).round() - Vector2(0, 5)
+		for y in range(-3, 4):
+			var radius := 3 - absi(y)
+			draw_rect(Rect2(tip + Vector2(-radius, y), Vector2(radius * 2 + 1, 1)), MINT)
+		draw_rect(Rect2(tip - Vector2.ONE, Vector2(3, 3)), P[1])
 
 
 func _draw_snap(at: Vector2, progress: float) -> void:
@@ -830,19 +880,18 @@ func _draw() -> void:
 	var pose := run.live_pose if run.active else run.facing * Recording.idle_pose(int((age - entered) * 60))
 	if rewind_path and not reduced:
 		var memory := rewind_path
-		var progress := resonance if handing_off else retry_left / RETRY_SECONDS
+		var progress := retry_left / RETRY_SECONDS
 		var i := roundi(rewind_end * smoothstep(0.0, 1.0, progress))
 		for j in range(i + 2, mini(i + 13, rewind_end), 2):
 			var spark := ((memory.feet[j] - Vector2(0, 18)) / GRID).round()
 			draw_rect(Rect2(spark, Vector2.ONE), GOLD)
-		var back := memory.feet[i]
-		if handing_off and (run.room.lower_runway or run.room.stack_ride or run.room.backwards):
-			back = back.lerp(run.pos, 1.0 - smoothstep(0.0, 0.4, resonance))
-		_actor(back, memory.frames[i], false, memory.switches[i] != 0)
+		_actor(memory.feet[i], memory.frames[i], false, memory.switches[i] != 0)
 	else:
 		if retry_left > 0.0 and not reduced:
 			_draw_snap(snap_at, 1.0 - retry_left / RETRY_SECONDS)
 		_actor(run.pos, pose, false, run.contacts != 0)
+	if menu.page != TowerMenu.Page.PAUSE:
+		_markers()
 	draw_set_transform(Vector2.ZERO)
 	draw_rect(Rect2(0, 166, 320, 14), P[0])
 	if menu.page == TowerMenu.Page.PAUSE:

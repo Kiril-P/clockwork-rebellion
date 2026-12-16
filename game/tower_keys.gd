@@ -1,7 +1,7 @@
 class_name TowerKeys
 extends RefCounted
 
-const ACTIONS := ["Left", "Right", "Jump", "Retry", "Undo echo", "Hint"]
+const ACTIONS := ["Left", "Right", "Jump", "Retry lap", "Undo echo", "Hint"]
 const DEFAULTS := [KEY_A, KEY_D, KEY_SPACE, KEY_R, KEY_BACKSPACE, KEY_H]
 const ALTERNATES := {KEY_LEFT: 0, KEY_RIGHT: 1, KEY_UP: 2, KEY_W: 2}
 enum Action { LEFT, RIGHT, JUMP, RETRY, UNDO, HINT }
@@ -25,6 +25,19 @@ func pressed(action: int) -> bool:
 
 func label(action: int) -> String:
 	return OS.get_keycode_string(codes[action])
+
+
+static func short_name(key: int) -> String:
+	if key > KEY_SPACE and key <= KEY_ASCIITILDE:
+		return String.chr(key)
+	match key:
+		KEY_PAGEUP:
+			return "PgUp"
+		KEY_PAGEDOWN:
+			return "PgDn"
+		KEY_BACKSPACE:
+			return "Bksp"
+	return OS.get_keycode_string(key)
 
 
 static func assignable(key: int) -> bool:

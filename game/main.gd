@@ -30,7 +30,7 @@ var focused := true
 
 func _ready() -> void:
 	add_to_group("kit_sim")
-	Kit.sim_version = 12
+	Kit.sim_version = 13
 	view = TowerView.new()
 	add_child(sound)
 	add_child(view)
@@ -190,7 +190,7 @@ func _visit(index: int) -> void:
 	sound.play("open")
 	enter(index)
 	view.blackout = 0
-	view.flash("Practice    TAB   Rooms", 1.4)
+	view.flash("Practice    TAB   Rooms", 0.9)
 
 
 func _restore_story() -> void:
@@ -327,8 +327,11 @@ func _navigate(key: int) -> void:
 	elif key in [KEY_UP, KEY_W, KEY_DOWN, KEY_S]:
 		var step := -1 if key in [KEY_UP, KEY_W] else 1
 		menu.move(step)
-	elif menu.page == Page.PAUSE and save.keys.action_for(key) == Action.RETRY:
-		enter(room_index)
+	elif menu.page == Page.PAUSE:
+		var action := save.keys.action_for(key)
+		if action in [Action.RETRY, Action.UNDO, Action.HINT]:
+			_show(Page.NONE)
+			_lap_action(action)
 	if page == menu.page and start != menu.selection:
 		sound.preview("step")
 
@@ -441,12 +444,20 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		_navigate(key)
 	elif key == KEY_ESCAPE:
 		_show(Page.PAUSE)
-	elif action == Action.HINT:
+	else:
+		_lap_action(action)
+	view.queue_redraw()
+
+
+func _lap_action(action: int) -> void:
+	if action == Action.HINT:
 		view.next_hint()
 	elif action == Action.UNDO:
 		if not run.history.is_empty():
 			run.undo()
-			view.flash("Last echo removed")
+			view.flash("Last echo removed.", 0.9)
+		else:
+			view.flash("No saved echo yet.", 0.8)
 	elif action == Action.RETRY:
 		run.retry()
 		# Manual retry is deliberate. Keep steering if the key is held.
@@ -457,7 +468,6 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	elif action == Action.JUMP:
 		jump_queued = true
 		waiting_for_press = false
-	view.queue_redraw()
 
 
 func movement() -> int:
@@ -525,7 +535,10 @@ func _physics_process(dt: float) -> void:
 		var held := save.keys.pressed(Action.JUMP)
 		if not sound.music.playing and not run.freed and (axis != 0 or jump_queued):
 			sound.music.play()
+		var counting := run.strikes > 0
 		run.advance(axis, jump_queued, held)
+		if counting and run.active and not run.strikes and not run.finished:
+			view.flash("Count stopped. Stay on gold until the last bell.", 1.3)
 		jump_queued = false
 		if run.freed and not sound.silent:
 			sound.stop_all()

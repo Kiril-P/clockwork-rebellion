@@ -22,12 +22,13 @@ const DT := 1.0 / 60.0
 const FOOT := 9.0
 const BEAT := 50
 
+enum Trigger { NONE, STAND, JUMP, RIDE }
+
 signal cue(name: String)
 signal rewound
 var room: Chamber
 var history: Array[Recording] = []
 var recording := Recording.new()
-var last_take: Recording
 var strikes := 0
 var struck_at := 0
 var pos: Vector2
@@ -142,10 +143,26 @@ func gold_strip() -> Rect2:
 	return room.bell_zone
 
 
-func _bell_trigger(jumped: bool) -> bool:
+func trigger() -> Trigger:
+	if bell_count() == 0:
+		return Trigger.NONE
 	if room.stack_ride and not history.is_empty():
+		return Trigger.RIDE
+	return Trigger.JUMP if room.catch_jump else Trigger.STAND
+
+
+func plate_recorded(index: int) -> bool:
+	for echo in history:
+		if echo.switches[-1] & (1 << index):
+			return true
+	return false
+
+
+func _bell_trigger(jumped: bool) -> bool:
+	var action := trigger()
+	if action == Trigger.RIDE:
 		return riding_stack() and frame_index() >= history[0].takeoff
-	if room.catch_jump:
+	if action == Trigger.JUMP:
 		# Only a takeoff from the strip counts, including a late jump
 		# just after stepping over its edge.
 		if strikes > 0:
@@ -155,12 +172,10 @@ func _bell_trigger(jumped: bool) -> bool:
 		return floor_index == 0 and room.bell_zone.has_point(pos)
 	if room.lift.z > 0 and strikes == 2:
 		return true
-	if not contacts:
-		return false
-	for echo in history:
-		if echo.switches[-1] == contacts:
-			return false
-	return true
+	for i in room.plates.size():
+		if (contacts & (1 << i)) and not plate_recorded(i):
+			return true
+	return false
 
 
 func _ring_bells(jumped: bool) -> void:
@@ -193,7 +208,6 @@ func _ring_bells(jumped: bool) -> void:
 	if strikes < total:
 		cue.emit("toll" if strikes == 1 else "answer")
 		return
-	last_take = recording
 	history.append(recording.playback(room.backwards, room.mirror))
 	reset_lap()
 	cue.emit("handoff")
@@ -219,9 +233,13 @@ func hand_at(tick: int) -> Vector2:
 	return HAND_AXLE + Vector2.UP.rotated(TAU * phase / Recording.LENGTH) * HAND_RADIUS
 
 
+func echo_underfoot() -> int:
+	var index := floor_index - room.stone.size() - int(room.lift.z > 0)
+	return index if room.solid_echoes and index >= 0 and index < history.size() else -1
+
+
 func riding_stack() -> bool:
-	var first := room.stone.size() + int(room.lift.z > 0)
-	return not history.is_empty() and floor_index == first + history.size() - 1
+	return not history.is_empty() and echo_underfoot() == history.size() - 1
 
 
 func echo_feet(echo: Recording, tick: int) -> Vector2:
@@ -328,7 +346,8 @@ func _move(
 	# catches the jumping echo. Jumping or steering again lets go.
 	if floor_index < 0 or axis != ride_axis:
 		ride_axis = 0.0
-	if ride_axis != 0:
+	var steady := ride_axis != 0 and not room.stack_ride and echo_underfoot() >= 0
+	if ride_axis != 0 and not steady:
 		axis = 0.0
 		velocity.x = 0.0
 	if axis != 0:
@@ -350,6 +369,14 @@ func _move(
 	var dx := velocity.x * DT
 	if dx * carried_x > 0.0:
 		dx = move_toward(dx, 0.0, absf(carried_x))
+	if steady:
+		# Let the held run reach the front of the cap, then balance.
+		# Pressing again or jumping releases that grip immediately.
+		var cap := surfaces[floor_index]
+		var edge := cap.x + cap.z / 2 + ride_axis * (cap.z / 2 - FOOT)
+		dx = ride_axis * clampf((edge - pos.x) * ride_axis, 0.0, absf(dx))
+		if is_zero_approx(dx):
+			velocity.x = 0.0
 	pos += Vector2(dx, velocity.y * DT)
 	if room.stack_ride and riding_stack() and axis == 0:
 		# Settle near the centre instead of stacking two edge contacts.
@@ -374,16 +401,14 @@ func _move(
 				floor_index = i
 				pos.y = ledge.y
 		if floor_index >= 0 and not _missed_catch():
-			if was_airborne and room.ferry_stop > 0 and floor_index == room.stone.size():
-				ride_axis = axis
-			elif was_airborne and room.catch_jump and riding_stack():
-				ride_axis = axis
-				if room.lower_runway:
+			if was_airborne:
+				var on_echo := echo_underfoot() >= 0
+				if on_echo or (room.ferry_stop > 0 and floor_index == room.stone.size()):
+					ride_axis = axis
+				if on_echo and room.lower_runway:
 					cue.emit("high")
-			if was_airborne and velocity.y > 170.0:
-				var support := floor_index - room.stone.size() - int(room.lift.z > 0)
-				var on_echo := room.solid_echoes and support >= 0 and support < history.size()
-				cue.emit("spring" if on_echo else "land")
+				if velocity.y > 170.0:
+					cue.emit("spring" if on_echo else "land")
 			velocity.y = 0
 
 	_animate_step(absf(pos.x - prev.x))

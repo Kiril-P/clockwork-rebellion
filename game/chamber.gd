@@ -11,6 +11,7 @@ var exit: Vector2
 var stone: Array[Vector3]
 var plates: Array[Vector2]
 var plate_half_width := 35.0
+var jump_mark := 0.0
 # A moving platform has a rest position and a powered stop.
 var lift := Vector3.ZERO
 var low_stop := 0.0
@@ -83,7 +84,7 @@ static func three_high() -> Chamber:
 		Vector2(843, 195),
 		[Vector3(-12, 321, 234), Vector3(-18, 462, 654), Vector3(747, 195, 252)],
 		[],
-		"Only three cats can trip the spring."
+		"Make a running jump from gold to wind the spring."
 	)
 	spring.solid_echoes = true
 	spring.middle_start_x = 237
@@ -112,13 +113,14 @@ static func _gatehouse() -> Array[Chamber]:
 		Vector2(858, 362),
 		[Vector3(-10, 450, 546), Vector3(575, 362, 400)],
 		[Vector2(97, 450)],
-		"Try the switch on the left."
+		"Hold left all the way to the wall."
 	)
 	# Keep the approach edges where they were. Holding left through a
 	# lesson should keep the plate down all the way to the wall.
 	entrance.plate_half_width = 90.0
-	entrance.hints.append("Stay on the switch for two bells.")
-	entrance.hints.append("Your echo holds it. Run right and jump.")
+	entrance.jump_mark = 490.0
+	entrance.hints.append("After two bells, let go and start right.")
+	entrance.hints.append("Run right. Jump just before the gap.")
 
 	var shoulder := Chamber.new(
 		"On your shoulders",
@@ -126,10 +128,10 @@ static func _gatehouse() -> Array[Chamber]:
 		Vector2(862, 280),
 		[Vector3(-10, 450, 620), Vector3(642, 280, 340)],
 		[],
-		"That door is a whole cat too high."
+		"Make a step out of your echo."
 	)
-	shoulder.hints.append("Wait between the gold marks for two bells.")
-	shoulder.hints.append("Land on the blue line. Jump again.")
+	shoulder.hints.append("Stop on gold. Let go of the direction key.")
+	shoulder.hints.append("Jump onto your running echo before it stops.")
 	shoulder.solid_echoes = true
 	shoulder.bell_zone = Rect2(501, 450, 109, 1)
 
@@ -139,12 +141,12 @@ static func _gatehouse() -> Array[Chamber]:
 		Vector2(861, 193),
 		[Vector3(-10, 450, 439), Vector3(732, 193, 246)],
 		[Vector2(66, 450)],
-		"The switch on the left wakes the bells."
+		"Watch the lift while you hold the switch."
 	)
 	weight.plate_half_width = 59.0
 	weight.bells = [3]
 	weight.hints.append("Wait for all three bells, even after the kick.")
-	weight.hints.append("Jump on as your echo lowers the lift.")
+	weight.hints.append("Wait at the edge for the lift to come down.")
 	weight.lift = Vector3(510, 246, 165)
 	weight.low_stop = 446
 	weight.door_mask = 0
@@ -155,11 +157,11 @@ static func _gatehouse() -> Array[Chamber]:
 		Vector2(857, 385),
 		[Vector3(-6, 451, 535), Vector3(298, 352, 166), Vector3(-8, 252, 268), Vector3(609, 385, 365)],
 		[Vector2(168, 451), Vector2(156, 252)],
-		"Two switches. Two echoes."
+		"Reach the high switch via the middle ledge."
 	)
 	duet.bells = [2, 2]
-	duet.hints.append("Wait two bells on each switch.")
-	duet.hints.append("Jump up to the middle step, then left.")
+	duet.hints.append("Leave an echo on each switch, in either order.")
+	duet.hints.append("Run right along the bottom. Jump the gap.")
 
 	var relay := Chamber.new(
 		"The relay",
@@ -167,7 +169,7 @@ static func _gatehouse() -> Array[Chamber]:
 		Vector2(135, 276),
 		[Vector3(357, 450, 615), Vector3(-12, 276, 333)],
 		[Vector2(435, 450), Vector2(804, 450)],
-		"Two switches. Only one is a good step."
+		"The switch near the door doubles as a step."
 	)
 	relay.solid_echoes = true
 	relay.bells = [1, 2]
@@ -180,7 +182,7 @@ static func _gatehouse() -> Array[Chamber]:
 		Vector2(858, 132),
 		[Vector3(-12, 474, 459), Vector3(456, 300, 204), Vector3(693, 132, 279)],
 		[Vector2(354, 474), Vector2(579, 300)],
-		"The stairs are missing two steps."
+		"A cat on the low switch can be your first step."
 	)
 	steps.solid_echoes = true
 	steps.bells = [2, 1]
@@ -223,7 +225,7 @@ static func _belfry() -> Array[Chamber]:
 		Vector2(882, 144),
 		[Vector3(-12, 474, 372), Vector3(405, 327, 234), Vector3(756, 144, 216)],
 		[],
-		"One gold takeoff wakes the next."
+		"Jump right near the end of the lower strip."
 	)
 	leapfrog.jump_floor = 0
 	leapfrog.solid_echoes = true
@@ -319,7 +321,7 @@ static func _orrery() -> Array[Chamber]:
 	undertow.ferry_stop = 315
 	undertow.bells = [3]
 	undertow.door_mask = 0
-	undertow.hints.append("The second bell kicks you off. Listen for it.")
+	undertow.hints.append("Stay on the switch until it kicks you off.")
 	undertow.hints.append("On replay, meet the ferry as it comes in.")
 
 	var tide := Chamber.new(
@@ -404,7 +406,7 @@ static func _glassworks(entrance: Chamber) -> Array[Chamber]:
 		Vector2(852, 170),
 		[Vector3(-9, 465, 834), Vector3(756, 170, 222), Vector3(-8, 269, 173)],
 		[Vector2(123, 465), Vector2(78, 269)],
-		"The hand waits for both switches."
+		"Save the low switch first. Approach at a run."
 	)
 	chime.bells = [1, 2]
 	chime.hints.append("Climb the first echo to the high switch.")

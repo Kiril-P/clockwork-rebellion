@@ -172,8 +172,11 @@ func draw_pause(v: TowerView) -> void:
 			v.draw_rect(Rect2(86, y - 10, 148, 14), P[8])
 			_arrow(v, 92, y - 3, 1)
 		v._label(rows[i], 160, y, GOLD if selection == i else WHITE)
-	v._label(v._pause_controls(), 160, 139, P[7])
-	v._label("ESC   Resume        F11   Fullscreen", 160, 176, WHITE)
+	v._label("ESC  Resume     F11  Full", 160, 139, P[7])
+	if selection == 3:
+		v._label("Restart clears every echo in this room.", 160, 176, GOLD)
+	else:
+		v._label(v._pause_controls(), 160, 176, WHITE)
 
 
 func draw_panel(v: TowerView) -> void:
@@ -287,35 +290,24 @@ func _hall_labels(v: TowerView, nearby: int, count: int) -> void:
 		v._label(tower[nearby].title, 153, 175, GOLD)
 		v._label("ENTER   Story" if nearby == v.settings.next_room else "ENTER   Play", 275, 175, WHITE)
 		return
-	var jump := _key_name(keys.codes[TowerKeys.Action.JUMP])
+	var jump := TowerKeys.short_name(keys.codes[TowerKeys.Action.JUMP])
 	var drop := _shortcut(keys, [KEY_S, KEY_DOWN, KEY_CTRL])
 	if hall.on_hand():
 		v._label("%s   Jump off         %s   Drop" % [jump, drop], 171, 175, MINT)
 		return
-	var controls := "%s %s  Run    %s x2  Echo jump    %s  Drop" % [
-		_key_name(keys.codes[TowerKeys.Action.LEFT]), _key_name(keys.codes[TowerKeys.Action.RIGHT]), jump, drop
+	var controls := "%s %s  Run    %s x2  Hall jump    %s  Drop" % [
+		TowerKeys.short_name(keys.codes[TowerKeys.Action.LEFT]), TowerKeys.short_name(keys.codes[TowerKeys.Action.RIGHT]), jump, drop
 	]
 	if v.letters.get_string_size(controls, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x > 271:
-		controls = "%s x2  Echo jump      %s  Drop" % [jump, drop]
+		controls = "%s x2  Hall jump      %s  Drop" % [jump, drop]
 	v._label(controls, 178, 175, WHITE)
 
 
 func _shortcut(keys: TowerKeys, candidates: Array) -> String:
 	for key in candidates:
 		if keys.action_for(key) not in [TowerKeys.Action.LEFT, TowerKeys.Action.RIGHT, TowerKeys.Action.JUMP]:
-			return _key_name(key)
+			return TowerKeys.short_name(key)
 	return ""
-
-
-func _key_name(key: int) -> String:
-	match key:
-		KEY_PAGEUP:
-			return "PgUp"
-		KEY_PAGEDOWN:
-			return "PgDn"
-		KEY_BACKSPACE:
-			return "Bksp"
-	return OS.get_keycode_string(key)
 
 
 func _settings(v: TowerView) -> void:

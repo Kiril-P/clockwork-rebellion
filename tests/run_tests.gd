@@ -13,6 +13,7 @@ func _ready() -> void:
 		"clean_retry": clean_retry,
 		"full_revolution": full_revolution,
 		"stand_on_echo": stand_on_echo,
+		"balance_on_echo": balance_on_echo,
 		"echo_ladder": echo_ladder,
 		"running_leap": running_leap,
 		"parked_ladder": parked_ladder,
@@ -204,6 +205,30 @@ func stand_on_echo() -> void:
 	travel(706, true)
 	travel(888)
 	check(sim.finished, "Bounce from the echo to the high floor")
+
+
+func balance_on_echo() -> void:
+	sim = ClockRun.new(Chamber.tower()[1])
+	travel(509)
+	wait_frames(60)
+	# A held run may land before the helper stops, or right at its front paw.
+	# In either case the rider should have time to plan the next jump.
+	for takeoff in [10, 40]:
+		sim.retry()
+		for tick in 126:
+			sim.advance(1, tick == takeoff, false)
+		check(sim.floor_index == 2, "A continuous run should balance on the echo")
+		for tick in 90:
+			sim.advance(1, tick == 0, false)
+		check(sim.finished, "Keep enough room to tap jump from the front of the echo")
+
+	sim.retry()
+	for tick in 126:
+		sim.advance(1, tick == 25, false)
+	wait_frames(3)
+	for tick in 9:
+		sim.advance(1, false, false)
+	check(sim.floor_index == -1, "A fresh direction must let the rider walk off")
 
 
 func echo_ladder() -> void:
