@@ -39,7 +39,6 @@ var entered := 0.0
 var notice := ""
 var notice_for := 0.0
 var hint_level := 0
-var footing_tip := ""
 var stopped := false
 var menu := TowerMenu.new()
 var settings: Keepsake
@@ -60,7 +59,6 @@ func show_room(sim: ClockRun, index: int) -> void:
 	chapter = index
 	axle = (ClockRun.HAND_AXLE / GRID).round() if run.room.clock_ride and not opening else Layout.AXLE
 	entered = age
-	footing_tip = ""
 	notice_for = 0.0
 	hint_level = 0
 	warp = 0.0
@@ -92,7 +90,6 @@ func effect(name: String) -> void:
 		return
 	notice_for = 0
 	entered = age
-	footing_tip = ""
 	hint_level = 0
 	prior_pos = run.pos
 	trail.clear()
@@ -100,10 +97,10 @@ func effect(name: String) -> void:
 	rewind_path = null
 	if name == "rewind":
 		snap_at = (run.pos / GRID).round()
-		if not run.history.is_empty():
-			flash("Retry. Your recording stays." if run.history.size() == 1 else "Retry. Both echoes stay.", 0.9)
 	elif name == "fall":
-		flash(Guide.miss(run, settings.keys), 1.7)
+		var message := Guide.recovery(run, settings.keys)
+		if message:
+			flash(message, 1.45)
 		if not run.recording.feet.is_empty():
 			rewind_path = run.recording
 	if rewind_path:
@@ -231,23 +228,8 @@ func _clock_hand(angle: float, length: float, width: float) -> void:
 	draw_set_transform(offset)
 
 
-func _bell_total() -> int:
-	if handing_off:
-		return run.room.bells[run.history.size() - 1]
-	return run.bell_count()
-
-
 func _bell_light() -> void:
-	var total := _bell_total()
 	var light := MINT if handing_off else GOLD
-	for i in total:
-		var angle := (i - (total - 1) * 0.5) * PI / 3.0
-		var point := (axle + Vector2.UP.rotated(angle) * 36).round()
-		var lit := handing_off or i < run.strikes
-		draw_circle(point, 4, P[0])
-		draw_circle(point, 3, light if lit else P[9])
-		draw_circle(point, 2, P[8] if lit else P[2])
-		draw_circle(point, 1, WHITE if lit else P[4])
 	if reduced or resonance <= 0:
 		return
 	var radius := 42 + roundi((1.0 - resonance) * 11)
@@ -291,15 +273,6 @@ func _backdrop() -> void:
 func _wake(lit: int, elapsed: float) -> void:
 	if lit == 0:
 		return
-	# These pins sit outside the larger bell lamps. The exit lights
-	# the next one before the wipe, so the climb survives every loop.
-	var radius := minf(47, axle.y - 17)
-	for i in Chamber.FLOORS.size() * Chamber.ROOMS_PER_FLOOR:
-		var point := axle + (Vector2.UP.rotated((i + 1) * PI / 12) * radius).round()
-		draw_rect(Rect2(point - Vector2.ONE, Vector2(4, 4)), P[0])
-		draw_rect(Rect2(point, Vector2(2, 2)), MINT if i < lit else P[9])
-		if run.finished and not menu.hall and i + 1 == lit:
-			draw_rect(Rect2(point - Vector2.ONE, Vector2(4, 4)), WHITE)
 	# More windows wake on each side as the cat climbs the four floors.
 	for i in mini(12, lit / 2):
 		var window := Vector2(47 + (i % 3) * 3, 90 + (i / 6) * 5)
@@ -431,11 +404,13 @@ func _chain() -> void:
 func _circuit(index: int, pad: Vector2, door: Vector2, powered: bool) -> void:
 	var side := -1 if door.x > pad.x else 1
 	var socket := door + Vector2(20 * side, -7 - index * 6)
-	var base := 164 - 5 * index
+	var base := 169 - 6 * index
 	var riser := 98 if door.x < 160 else 222
 	if socket.y > axle.y + 43:
 		riser = 187 if door.x > pad.x else 198
 	riser -= side * index * 5
+	if run.room.introduction or run.room.rescue:
+		riser = roundi(socket.x)
 	var line := PackedVector2Array([pad + Vector2(0, 7)])
 	# The wire runs under the masonry and climbs outside the clock.
 	if index == 0 and run.room.ferry_stop > 0:
@@ -512,11 +487,15 @@ func _switch(index: int) -> void:
 	var on := bool(run.powered & (1 << index))
 	var width := roundi(2 * run.room.plate_half_width / GRID)
 	var left := pad - Vector2(width / 2, 2 if on else 4)
+	var metal: Color = WHITE if run.room.bell_zone.has_area() else GOLD
 	draw_rect(Rect2(left - Vector2.ONE, Vector2(width + 2, 6)), P[0])
 	draw_rect(Rect2(left, Vector2(width, 4)), P[8])
-	draw_rect(Rect2(left, Vector2(width, 2)), MINT if on else GOLD)
+	draw_rect(Rect2(left, Vector2(width, 2)), MINT if on else metal)
 	for x in range(3, width - 2, 5):
 		draw_rect(Rect2(left + Vector2(x, 1), Vector2(2, 2)), P[14] if on else P[10])
+	if run.room.bell_zone.has_area():
+		draw_rect(Rect2(pad - Vector2(4, 3), Vector2(8, 6)), P[0])
+		draw_rect(Rect2(pad - Vector2(3, 2), Vector2(6, 4)), MINT if on else P[5])
 	for x in [0, width - 2]:
 		draw_rect(Rect2(left + Vector2(x, 1), Vector2(2, 2)), P[9])
 
@@ -608,61 +587,86 @@ func _header() -> void:
 		draw_rect(Rect2(x - 1, 6, 3, 3), P[10])
 	if not run.room.rescue:
 		_label("ECHO %d/%d" % [run.history.size(), run.room.bells.size()], 232, 11, MINT)
-	var help := "Hint"
-	if hint_level:
-		help = "More" if _has_more_hints() else "Hide"
 	var key := TowerKeys.short_name(settings.keys.codes[Action.HINT])
-	_label(key + " " + help, 286, 11, WHITE)
+	_label(key + " Hint", 286, 11, WHITE)
 
 
-func _tag(word: String, feet: Vector2, height: int, tint: Color) -> void:
-	var tip := (feet / GRID).round() - Vector2(0, height)
-	var width := roundi(letters.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x) + 8
-	var x := clampi(tip.x, width / 2 + 2, 318 - width / 2)
-	draw_rect(Rect2(x - width / 2 - 1, tip.y - 10, width + 2, 14), P[0])
-	draw_rect(Rect2(x - width / 2, tip.y - 9, width, 12), P[1])
-	_label(word, x, tip.y, tint)
-	for j in 3:
-		draw_rect(Rect2(tip.x - 2 + j, tip.y + 4 + j, 5 - 2 * j, 1), tint)
+# Only bells record. The dots are the number of tolls needed here.
+func _bell(at: Vector2, ringing: bool) -> void:
+	var center := (at / GRID).round() - Vector2(0, 38 if run.room.catch_jump else 31)
+	if ringing and not reduced:
+		center.x += roundf(2 * resonance * sin(resonance * TAU))
+	var x := int(center.x)
+	var y := int(center.y)
+	draw_rect(Rect2(x - 1, y - 7, 3, 3), P[9])
+	const BRASS := [1, 3, 4, 4, 4, 4, 5, 6, 6]
+	for j in BRASS.size():
+		var w: int = BRASS[j]
+		draw_rect(Rect2(x - w - 1, y + j - 6, 2 * w + 3, 4), P[0])
+	for j in BRASS.size():
+		var w: int = BRASS[j]
+		draw_rect(Rect2(x - w, y + j - 5, w * 2 + 1, 1), P[10] if j != 7 else P[8])
+		draw_rect(Rect2(x - w, y + j - 5, w + 1, 1), GOLD)
+	draw_rect(Rect2(x - 6, y + 3, 13, 1), GOLD)
+	draw_rect(Rect2(x - 1, y + 5, 3, 2), P[10])
+	draw_rect(Rect2(x - 3, y - 2, 1, 3), WHITE)
+	for side in [-1, 1]:
+		var radius := 8 if not ringing or reduced else 9 + int(resonance * 4)
+		draw_rect(Rect2(x + radius * side, y - 2, 1, 4), WHITE if ringing else P[10])
+	var count := run.bell_count()
+	for j in count:
+		var dot := Vector2(x + j * 7 - (count - 1) * 3, y - 12)
+		var lit := ringing and j < run.strikes
+		draw_rect(Rect2(dot - Vector2(3, 3), Vector2(7, 7)), P[0])
+		draw_rect(Rect2(dot - Vector2(2, 2), Vector2(5, 5)), GOLD if lit else P[9])
+		draw_rect(Rect2(dot - Vector2.ONE, Vector2(3, 3)), WHITE if lit else P[1])
+
+
+func _key(action: int, x: int, y: int, arrow := 0) -> void:
+	var key := TowerKeys.short_name(settings.keys.codes[action])
+	var width := roundi(letters.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x)
+	var half := maxi(9, width / 2 + 5)
+	x = clampi(x, half + 10, 310 - half)
+	draw_rect(Rect2(x - half - 1, y - 11, 2 * half + 2, 16), P[0])
+	draw_rect(Rect2(x - half, y - 10, 2 * half, 14), P[8])
+	draw_rect(Rect2(x - half, y - 10, 2 * half, 12), GOLD)
+	draw_string(letters, Vector2(x - width / 2, y), key, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, P[0])
+	if arrow:
+		for j in 4:
+			for side in [-1, 1]:
+				draw_rect(Rect2(x + (half + 7 - j) * arrow, y - 4 + j * side, 2, 1), GOLD)
 
 
 func _markers() -> void:
-	if run.finished or rewind_path or run.freed:
+	if run.finished or rewind_path or run.freed or run.room.rescue:
 		return
 	var room := run.room
-	if run.strikes and run.floor_index >= 0 and run.trigger() == ClockRun.Trigger.STAND:
-		# The short fuse fills over the same fifty frames as the bell.
-		var left := (run.pos / GRID).round() - Vector2(10, 28)
-		left.x = clampf(left.x, 2, 298)
-		var fill := roundf(20.0 * (run.time - run.struck_at) / ClockRun.BEAT)
-		draw_rect(Rect2(left - Vector2.ONE, Vector2(22, 5)), P[0])
-		draw_rect(Rect2(left, Vector2(20, 3)), P[8])
-		draw_rect(Rect2(left, Vector2(fill, 3)), GOLD)
-		return
-	if room.jump_mark and not run.history.is_empty() and run.floor_index == 0:
-		_tag("JUMP", Vector2(room.jump_mark, room.start.y), 30, GOLD)
-	if run.active:
-		return
-	if room.jump_mark:
-		_tag("YOU", run.pos, 30, GOLD)
-		if not run.history.is_empty():
-			_tag("ECHO", run.history[0].feet[-1], 30, MINT)
-	elif room.lower_runway or room.stack_ride or room.backwards:
-		_tag("YOU", run.pos, 31, GOLD)
-	if run.trigger() == ClockRun.Trigger.RIDE:
-		_tag("RIDE", run.history[0].feet[0], 38, MINT)
-	elif run.trigger() == ClockRun.Trigger.JUMP:
-		_tag("JUMP", run.gold_strip().get_center(), 21, GOLD)
-	elif run.trigger() == ClockRun.Trigger.STAND:
+	var action := run.trigger()
+	if action == ClockRun.Trigger.STAND:
 		if room.bell_zone.has_area():
-			_tag("STAND", run.gold_strip().get_center(), 24, GOLD)
+			_bell(run.gold_strip().get_center(), run.strikes > 0)
 		else:
 			for i in room.plates.size():
 				if not run.plate_recorded(i):
-					_tag("TOUCH" if run.bell_count() == 1 else "STAND", room.plates[i], 30, GOLD)
-	elif room.bell_zone.has_area() and not room.catch_jump:
-		var step := run.history[0]
-		_tag("LAND", run.echo_top(step, step.feet.size() - 1), 17, MINT)
+					_bell(room.plates[i], run.strikes > 0 and bool(run.contacts & (1 << i)))
+	elif action == ClockRun.Trigger.JUMP and run.strikes == 0:
+		_bell(run.gold_strip().get_center(), false)
+	if hint_level or notice_for > 0:
+		return
+	if room.introduction and not run.active:
+		if run.history.is_empty():
+			_key(Action.LEFT, 78, 137, -1)
+		else:
+			_key(Action.RIGHT, 198, 137, 1)
+	elif chapter == 1 and room.solid_echoes:
+		if not run.active:
+			_key(Action.RIGHT if action == ClockRun.Trigger.STAND else Action.JUMP, 104, 133, 1)
+		elif run.echo_underfoot() >= 0:
+			_key(Action.JUMP, roundi(run.pos.x / GRID), roundi(run.pos.y / GRID) - 27)
+	elif room.low_stop > 0 and run.floor_index == room.stone.size() and run.lift_y == room.lift.y:
+		_key(Action.JUMP, roundi(run.pos.x / GRID), roundi(run.pos.y / GRID) - 27)
+	elif action == ClockRun.Trigger.JUMP and run.floor_index >= 0 and run.gold_strip().has_point(run.pos):
+		_key(Action.JUMP, roundi(run.pos.x / GRID), roundi(run.pos.y / GRID) - 62)
 
 
 func _prompt(value: String, color: Color) -> void:
@@ -675,6 +679,7 @@ func _prompt(value: String, color: Color) -> void:
 		_label(copy.left(split), 160, 167, color)
 		_label(copy.substr(split + 1), 160, 177, color)
 	else:
+		draw_rect(Rect2(0, 166, 320, 14), P[0])
 		_label(copy, 160, 177, color)
 
 
@@ -704,20 +709,31 @@ func _held_input() -> bool:
 
 
 func _hud() -> void:
-	_header()
-	# Stay with the takeoff instruction in midair. Leaving the ferry
-	# shouldn't ask the player to board it again before their landing.
-	if run.floor_index >= 0 or run.strikes or run.room.jump_mark or run.room.rescue:
-		footing_tip = Guide.direction(run, settings.keys)
-	if notice_for > 0.0:
-		_prompt(notice, GOLD)
-	elif hint_level > 0:
+	if run.finished:
+		return
+	if hint_level:
+		var action := "   More" if _has_more_hints() else "   Close"
+		draw_rect(Rect2(0, 0, 320, 15), P[0])
+		_label(run.room.title, 160, 11, GOLD)
+		_label(settings.keys.label(Action.HINT) + action, 285, 11, P[7])
 		_prompt(run.room.hints[_hint_index()], WHITE)
-	elif not run.active and age - entered > 1.2 and _held_input():
-		_prompt("Let go, then move or jump to start.", WHITE)
-	else:
-		var tint := GOLD if run.bell_count() else MINT
-		_prompt(footing_tip, tint)
+	elif notice_for > 0.0:
+		_prompt(notice, GOLD)
+	elif run.freed:
+		_prompt("You can go now.", WHITE)
+	elif run.active:
+		var left := Recording.LENGTH - run.time
+		if left <= ClockRun.BEAT * 3 and not run.room.rescue:
+			_label("%.1f" % (left / 60.0), 160, 177, GOLD)
+		elif not run.history.is_empty() and run.time > run.history[-1].feet.size() + ClockRun.BEAT and run.floor_index >= 0:
+			if not run.door_open or run.floor_index == 0:
+				_prompt(Guide.change_route(settings.keys), WHITE)
+	elif age - entered > 1.3 and _held_input():
+		_prompt("Release, then move or jump.", WHITE)
+	elif age - entered > 4.0:
+		_prompt(Guide.hint_key(settings.keys), P[7])
+	elif run.history.is_empty() and not run.room.introduction and age - entered < 2.4:
+		_label(run.room.title, 160, 177, P[7])
 
 
 func _title() -> void:
@@ -822,18 +838,31 @@ func _preview(echo: Recording) -> void:
 	# Spacing by distance skips every frame spent standing on a switch.
 	var last := echo.feet[0]
 	var end := echo.feet.size() - 1
-	var index := 0
-	var pulse := int(age * 10)
+	var elapsed := int((age - entered) * 60)
+	var playhead := elapsed % (echo.feet.size() + 30)
+	var hold := 0
 	for tick in echo.feet.size():
 		var feet := run.echo_feet(echo, tick)
+		if run.room.bell_zone.has_area() and echo.switches[tick]:
+			hold += 1
+			if hold == ClockRun.BEAT:
+				var stop := (feet / GRID).round() - Vector2(0, 15)
+				draw_rect(Rect2(stop - Vector2(6, 6), Vector2(13, 12)), P[0])
+				for x in [-3, 1]:
+					draw_rect(Rect2(stop + Vector2(x, -3), Vector2(2, 6)), MINT)
+		else:
+			hold = 0
 		if feet.distance_squared_to(last) < 400:
 			continue
 		last = feet
 		var point := (feet / GRID).round() - Vector2(1, 5)
-		var lit := not reduced and posmod(pulse - index, 12) < 2
+		var lit := not reduced and playhead >= tick and playhead < tick + 10
 		draw_rect(Rect2(point - Vector2.ONE, Vector2(5, 4)), P[0])
 		draw_rect(Rect2(point, Vector2(3, 2 if lit else 1)), MINT if lit else P[14])
-		index += 1
+	if not reduced and playhead <= end:
+		var bead := (run.echo_feet(echo, playhead) / GRID).round() - Vector2(0, 5)
+		draw_rect(Rect2(bead - Vector2(2, 2), Vector2(5, 5)), P[0])
+		draw_rect(Rect2(bead - Vector2.ONE, Vector2(3, 3)), MINT)
 	if run.room.solid_echoes and run.can_ride(echo, end):
 		var top := (run.echo_top(echo, end) / GRID).round()
 		for x in range(-7, 7, 4):
@@ -900,8 +929,8 @@ func _draw() -> void:
 	if menu.page != TowerMenu.Page.PAUSE:
 		_markers()
 	draw_set_transform(Vector2.ZERO)
-	draw_rect(Rect2(0, 166, 320, 14), P[0])
 	if menu.page == TowerMenu.Page.PAUSE:
+		draw_rect(Rect2(0, 166, 320, 14), P[0])
 		_header()
 		menu.draw_pause(self)
 		return

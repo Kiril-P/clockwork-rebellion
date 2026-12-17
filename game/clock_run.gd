@@ -41,8 +41,6 @@ var hand_width := 126.0
 var hand_step := 0
 var lift_x := 0.0
 var lift_y := 0.0
-var lift_stop := 0
-var reached_bottom := false
 var time := 0
 var active := false
 var finished := false
@@ -91,16 +89,23 @@ func reset_lap() -> void:
 	if floor_index > 0:
 		pos.y = room.stone[floor_index].y
 	velocity = Vector2.ZERO
-	facing = 1 if room.stack_ride else -1
+	var target := room.exit.x
+	var action := trigger()
+	if action in [Trigger.JUMP, Trigger.STAND] and room.bell_zone.has_area():
+		target = gold_strip().get_center().x
+	elif action == Trigger.STAND:
+		for i in room.plates.size():
+			if not plate_recorded(i):
+				target = room.plates[i].x
+				break
+	facing = 1 if target > pos.x else -1
 	live_pose = facing
 	time = 0
 	active = false
 	finished = false
 	hand_step = 0
 	lift_x = room.lift.x
-	lift_y = room.lift.y
-	lift_stop = 0
-	reached_bottom = false
+	lift_y = room.low_stop if room.low_stop else room.lift.y
 	stride = 0.0
 	landing = 0
 	ride_axis = 0.0
@@ -170,8 +175,6 @@ func _bell_trigger(jumped: bool) -> bool:
 		return jumped and gold_strip().grow_individual(FOOT, 0, FOOT, 0).has_point(last_ground)
 	if room.bell_zone.has_area():
 		return floor_index == 0 and room.bell_zone.has_point(pos)
-	if room.lift.z > 0 and strikes == 2:
-		return true
 	for i in room.plates.size():
 		if (contacts & (1 << i)) and not plate_recorded(i):
 			return true
@@ -189,7 +192,7 @@ func _ring_bells(jumped: bool) -> void:
 		if room.stack_ride and not history.is_empty():
 			if time < history[0].feet.size():
 				return
-		elif room.catch_jump or (room.lift.z > 0 and strikes == 2):
+		elif room.catch_jump:
 			if velocity.y < 0:
 				return
 		elif time - struck_at < BEAT:
@@ -198,13 +201,6 @@ func _ring_bells(jumped: bool) -> void:
 	strikes += 1
 	if room.stack_ride and history.is_empty() and strikes == 1:
 		recording.takeoff = frame_index()
-	if room.lift.z > 0 and strikes == 2 and total == 3:
-		# The descending weight kicks the live cat off its plate. On the
-		# next lap the recorded jump releases the rider's lift.
-		velocity.y = -JUMP
-		floor_index = -1
-		coyote = 0
-		cue.emit("spring")
 	if strikes < total:
 		cue.emit("toll" if strikes == 1 else "answer")
 		return
@@ -295,19 +291,12 @@ func _carry() -> float:
 		lift_x = move_toward(lift_x, destination, speed)
 		if lift_x == destination and lift_x != old_x:
 			cue.emit("lift")
-	elif room.lift.z > 0:
+	elif room.low_stop > 0:
 		var before := lift_y
-		if powered & 1:
-			lift_stop = 32
-		elif lift_stop > 0:
-			lift_stop -= 1
-		var target := room.low_stop if powered & 1 or (lift_stop > 0 and reached_bottom) else room.lift.y
-		var speed := (room.low_stop - room.lift.y) / BEAT if target == room.low_stop else 4.8
-		lift_y = move_toward(lift_y, target, speed)
+		var target := room.lift.y if powered & 1 else room.low_stop
+		lift_y = move_toward(lift_y, target, (room.low_stop - room.lift.y) / BEAT)
 		if lift_y == target and before != target:
 			cue.emit("lift")
-			if target == room.low_stop:
-				reached_bottom = true
 	surfaces = _surfaces(time)
 	if floor_index < room.stone.size():
 		return 0.0
@@ -346,7 +335,8 @@ func _move(
 	# catches the jumping echo. Jumping or steering again lets go.
 	if floor_index < 0 or axis != ride_axis:
 		ride_axis = 0.0
-	var steady := ride_axis != 0 and not room.stack_ride and echo_underfoot() >= 0
+	var on_lift := room.low_stop > 0 and floor_index == room.stone.size()
+	var steady := ride_axis != 0 and not room.stack_ride and (on_lift or echo_underfoot() >= 0)
 	if ride_axis != 0 and not steady:
 		axis = 0.0
 		velocity.x = 0.0
@@ -401,6 +391,8 @@ func _move(
 				floor_index = i
 				pos.y = ledge.y
 		if floor_index >= 0 and not _missed_catch():
+			if room.low_stop > 0 and floor_index == room.stone.size() and not on_lift:
+				ride_axis = axis
 			if was_airborne:
 				var on_echo := echo_underfoot() >= 0
 				if on_echo or (room.ferry_stop > 0 and floor_index == room.stone.size()):
@@ -500,7 +492,7 @@ func advance(axis: float, jump: bool, held: bool) -> void:
 		if (before ^ powered) & bit:
 			if (powered & bit) == 0:
 				cue.emit("release")
-			elif room.rescue or (contacts & bit) == 0:
+			elif room.rescue or room.bell_zone.has_area() or (contacts & bit) == 0:
 				cue.emit("low" if i == 0 else "high")
 	var unlocked := _free_winder() if room.rescue else (powered & room.door_mask) == room.door_mask
 	if room.backwards:

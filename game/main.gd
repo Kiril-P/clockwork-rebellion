@@ -30,7 +30,7 @@ var focused := true
 
 func _ready() -> void:
 	add_to_group("kit_sim")
-	Kit.sim_version = 13
+	Kit.sim_version = 14
 	view = TowerView.new()
 	add_child(sound)
 	add_child(view)
@@ -450,7 +450,10 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 
 func _lap_action(action: int) -> void:
+	if action != Action.HINT and action != -1:
+		view.hint_level = 0
 	if action == Action.HINT:
+		jump_queued = false
 		view.next_hint()
 	elif action == Action.UNDO:
 		if not run.history.is_empty():
@@ -507,6 +510,8 @@ func _physics_process(dt: float) -> void:
 				sound.play("high")
 		view.queue_redraw()
 		return
+	if view.hint_level:
+		return
 	# The pendulum runs through a handoff, even while the next lap waits.
 	if not run.freed:
 		_tick()
@@ -538,7 +543,7 @@ func _physics_process(dt: float) -> void:
 		var counting := run.strikes > 0
 		run.advance(axis, jump_queued, held)
 		if counting and run.active and not run.strikes and not run.finished:
-			view.flash("Count stopped. Stay on gold until the last bell.", 1.3)
+			view.flash("Stay for both bells.", 1.15)
 		jump_queued = false
 		if run.freed and not sound.silent:
 			sound.stop_all()

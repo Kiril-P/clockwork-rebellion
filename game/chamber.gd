@@ -11,7 +11,7 @@ var exit: Vector2
 var stone: Array[Vector3]
 var plates: Array[Vector2]
 var plate_half_width := 35.0
-var jump_mark := 0.0
+var introduction := false
 # A moving platform has a rest position and a powered stop.
 var lift := Vector3.ZERO
 var low_stop := 0.0
@@ -110,45 +110,45 @@ static func _gatehouse() -> Array[Chamber]:
 	var entrance := Chamber.new(
 		"The first echo",
 		Vector2(365, 450),
-		Vector2(858, 362),
-		[Vector3(-10, 450, 546), Vector3(575, 362, 400)],
+		Vector2(858, 450),
+		[Vector3(-10, 450, 985)],
 		[Vector2(97, 450)],
 		"Hold left all the way to the wall."
 	)
 	# Keep the approach edges where they were. Holding left through a
 	# lesson should keep the plate down all the way to the wall.
 	entrance.plate_half_width = 90.0
-	entrance.jump_mark = 490.0
+	entrance.introduction = true
 	entrance.hints.append("After two bells, let go and start right.")
-	entrance.hints.append("Run right. Jump just before the gap.")
+	entrance.hints.append("Run right. Your echo holds the door open.")
 
 	var shoulder := Chamber.new(
 		"On your shoulders",
 		Vector2(192, 450),
-		Vector2(862, 280),
-		[Vector3(-10, 450, 620), Vector3(642, 280, 340)],
+		Vector2(912, 280),
+		[Vector3(-10, 450, 985), Vector3(642, 280, 340)],
 		[],
 		"Make a step out of your echo."
 	)
-	shoulder.hints.append("Stop on gold. Let go of the direction key.")
-	shoulder.hints.append("Jump onto your running echo before it stops.")
+	shoulder.hints.append("Run right and keep going through both bells.")
+	shoulder.hints.append("Run and jump with your echo. Jump again from its back.")
 	shoulder.solid_echoes = true
-	shoulder.bell_zone = Rect2(501, 450, 109, 1)
+	# A full run can stay on the brass for the entire second toll.
+	shoulder.bell_zone = Rect2(501, 450, 276, 1)
 
 	var weight := Chamber.new(
 		"The counterweight",
 		Vector2(348, 450),
 		Vector2(861, 193),
-		[Vector3(-10, 450, 439), Vector3(732, 193, 246)],
+		[Vector3(-10, 450, 508), Vector3(732, 193, 246)],
 		[Vector2(66, 450)],
 		"Watch the lift while you hold the switch."
 	)
 	weight.plate_half_width = 59.0
-	weight.bells = [3]
-	weight.hints.append("Wait for all three bells, even after the kick.")
-	weight.hints.append("Wait at the edge for the lift to come down.")
-	weight.lift = Vector3(510, 246, 165)
-	weight.low_stop = 446
+	weight.hints.append("Let your echo push the switch for you.")
+	weight.hints.append("Run straight onto the lift. Jump at the top.")
+	weight.lift = Vector3(498, 246, 177)
+	weight.low_stop = 450
 	weight.door_mask = 0
 
 	var duet := Chamber.new(
@@ -165,16 +165,16 @@ static func _gatehouse() -> Array[Chamber]:
 
 	var relay := Chamber.new(
 		"The relay",
-		Vector2(603, 450),
-		Vector2(135, 276),
-		[Vector3(357, 450, 615), Vector3(-12, 276, 333)],
-		[Vector2(435, 450), Vector2(804, 450)],
-		"The switch near the door doubles as a step."
+		Vector2(377, 450),
+		Vector2(844, 363),
+		[Vector3(-10, 450, 522), Vector3(603, 363, 380)],
+		[Vector2(242, 450)],
+		"The wired plate opens the door while you stand on it."
 	)
-	relay.solid_echoes = true
-	relay.bells = [1, 2]
-	relay.hints.append("Leave one helper on each switch.")
-	relay.hints.append("Jump off the left helper to reach the arch.")
+	relay.plate_half_width = 56
+	relay.bell_zone = Rect2(0, 450, 102, 1)
+	relay.hints.append("Pause on the plate before visiting the bell.")
+	relay.hints.append("Give your echo time on the plate while you cross.")
 
 	var steps := Chamber.new(
 		"Step by step",
@@ -314,15 +314,16 @@ static func _orrery() -> Array[Chamber]:
 		Vector2(210, 465),
 		Vector2(858, 303),
 		[Vector3(-9, 465, 309), Vector3(762, 303, 210)],
-		[Vector2(60, 465)],
-		"A held switch pulls the ferry towards you."
+		[Vector2(159, 465)],
+		"The plate brings the ferry in. Leaving sends it back."
 	)
+	undertow.plate_half_width = 47
+	undertow.bell_zone = Rect2(0, 465, 78, 1)
 	undertow.lift = Vector3(624, 387, 141)
 	undertow.ferry_stop = 315
-	undertow.bells = [3]
 	undertow.door_mask = 0
-	undertow.hints.append("Stay on the switch until it kicks you off.")
-	undertow.hints.append("On replay, meet the ferry as it comes in.")
+	undertow.hints.append("Call the ferry all the way in, then ring the bell.")
+	undertow.hints.append("Meet the ferry as your echo calls it in.")
 
 	var tide := Chamber.new(
 		"High tide",
@@ -418,8 +419,8 @@ static func _glassworks(entrance: Chamber) -> Array[Chamber]:
 		"The winder",
 		entrance.exit,
 		entrance.start,
-		[entrance.stone[1], entrance.stone[0]],
-		[Vector2(716, 362)],
+		entrance.stone.duplicate(),
+		[Vector2(716, 450)],
 		"Do you remember that first walk to the switch?"
 	)
 	return_room.hints.append("Stay on the switch until the chain unwinds.")
