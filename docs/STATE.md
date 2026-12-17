@@ -1,6 +1,12 @@
-# Clockwork Rebellion · 0.6.0
+# Clockwork Rebellion · 0.7.0
 
-Play as [Bell collar in Dusk](STYLE_LOCK.md) in all 24 rooms. Open `project.godot` in Godot 4.7.2 and press F5. Press Space or click to enter or continue. The clock starts on your first move. Wait on the left switch for two bells, then jump right on the next lap. [Controls and checks](../README.md) · [Playthrough with spoilers](design.md).
+Play as [Bell collar in Dusk](STYLE_LOCK.md) in all 24 rooms. Open `project.godot` in Godot 4.7.2 and press F5. Press Space or click to enter or continue. The clock starts on your first move. Hold left for two bells, release, then walk right. The first jump comes in room two. [Controls and checks](../README.md) · [Playthrough with spoilers](design.md).
+
+## Reading the room · 17 December 2026
+
+The gold bell shows where a recording ends. Follow its dots. A striped cat shows the route, and a solid mint bar supports a rider. H stops the clock to read a clue. The Relay, Undertow and Through glass reward different routes through the same room. [Solutions](design.md) include a solo ferry crossing and a ride on a moving reflection.
+
+All 30 checks passed after a clean import. A keyboard run through the Mac export cleared all 24 rooms, including the original recording at the last door. The 11,570 captured story frames used the 16 tower colours. A second run resumed with custom bindings after 12 rooms. The web build kept its checkpoint and rebound jump through a reload.
 
 ## Reading the bells · 16 December 2026
 

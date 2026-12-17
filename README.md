@@ -1,6 +1,6 @@
 # Clockwork Rebellion
 
-Hold left until the second bell. The tower saves your run as a blue cat. Let go, run right and jump at the arrow. Your echo runs left to open the door. Four floors, six rooms each. One player, keyboard, local progress.
+Hold left until the second bell. Release, then run right. A blue cat repeats your walk and opens the door for you. In the next room you can jump on its back. Four floors, six rooms each. One player, keyboard, local progress.
 
 Open `project.godot` in Godot 4.7.2. Press F5 for the story. Space or a click opens the tower at the last saved room. Press Tab to explore the tower. Run up to an arch and press Enter. Climb the stairs or jump again in midair to spring off your echo. Step onto the mint end of the clock hand and ride it to the opposite stair. Press S or Down to drop. Run off either edge to reach another floor. You can also click a floor arrow or a door. A gold marker shows the story checkpoint. Mint thresholds show the rooms you’ve cleared.
 
@@ -13,7 +13,7 @@ For a separate practice save, open [Rescue](scenes/rescue.tscn) to catch a falli
 | A / D or arrows | Move. If you hold both directions, the last one wins. |
 | Space, W or Up | Tap for a short jump or hold for up to 0.2 seconds for more height. |
 | R / Backspace | Retry the lap with echoes intact / remove the newest echo. Both work from pause. |
-| H | Show a clue for this lap. Press again for More or Hide as marked. |
+| H | Freeze the lap to read a clue. Press H for more or to close. Moving or jumping resumes play. |
 | Esc | Pause, go back or resume. Choose **Restart room** to clear its echoes. |
 | Tab | Open or close Rooms. In the hall, press Jump twice to echo jump or S / Down to drop through a platform. |
 | Q / E or Page Up / Page Down | Change floors in Rooms, even during a jump. |
@@ -25,7 +25,7 @@ For a separate practice save, open [Rescue](scenes/rescue.tscn) to catch a falli
 
 After a fall, move or jump to cut the rewind short. Hold a direction and press R to start running immediately. A fall or a bell waits for a new press, so you can keep holding the direction and tap jump when you’re ready.
 
-The dial counts in gold. Blue means the tower caught your echo. While the clock waits, you can see where the bell caught each cat. In Three High and the backwards rooms you see their starting positions so you can plan how to board. The tower lights up and the ticking gains a new part as you climb. After the last room, wait for the ticking to return. Space or a click starts another climb.
+A gold bell records. Its dots count the strikes. Jump from the arrow marks, or stay on flat gold until the last toll. A wired plate without a bell only works while a cat stands on it. Stripes show a preview. A solid mint bar can carry you. The tower lights up and the ticking gains a new part as you climb. After the last room, wait for the ticking to return. Space or a click starts another climb.
 
 ## Run checks and export
 

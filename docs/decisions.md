@@ -1,5 +1,9 @@
 # Clockwork Rebellion
 
+## One thing at a time · 17 December 2026
+
+Kiril asked for a cleaner game and delegated the choices. Use the quieter version of the opening. The first room teaches the bell on a flat floor. The next teaches riding, then the lift teaches remote power. Remove forced kicks. Save the detailed status bar for pause and freeze time while a clue is open. Let timing create alternate solutions. Test both waiting and doubling back, both ferry routes and both ways of climbing the reflected cat.
+
 ## 2026-12-14 · Kiril’s picks
 
 - Idea 5. A side-on puzzle platformer in a clock tower. Each ten-second revolution can leave a recording of your route. The next lap plays alongside it.
@@ -9,6 +13,8 @@
 - “Push it closer to #5 with a larger runner and flowing scarf.” The larger silhouette still matters. The first runner and both later scarf designs were rejected.
 
 ## Reading the bells · 16 December 2026
+
+The 17 December opening replaces the labels and two simultaneous prompts described below.
 
 Kiril found the automatic actions confusing and delegated the choices. Of the two Godot studies, use the route preview with the first study’s YOU marker. Stand, touch, jump and ride cues follow the same conditions as the bells. Keep the two opening controls visible before the player starts running right. The bell saves the recording, and only the player starts the next lap.
 
