@@ -24,6 +24,7 @@ var tower: Array[Chamber]
 var page := Page.NONE
 var parent := Page.NONE
 var selection := 0
+var hovered := -1
 var hall: HallRun
 var listening := false
 var message := ""
@@ -37,6 +38,7 @@ func show(next: Page, row := 0) -> void:
 		parent = page
 	page = next
 	selection = row
+	hovered = -1
 	hall = HallRun.new(row) if page == Page.ROOMS else null
 	listening = false
 	message = ""
@@ -71,8 +73,9 @@ func pause_y() -> int:
 
 func hit(at: Vector2) -> int:
 	if page == Page.CARD:
-		if at.y >= 150:
-			return clampi(int((at.x - 10) / 100), 0, 2)
+		for i in 3:
+			if Rect2(15 + i * 100, 152, 90, 18).has_point(at):
+				return i
 	elif page == Page.PAUSE:
 		for i in choices().size():
 			if Rect2(86, pause_y() + i * 16 - 10, 148, 16).has_point(at):
@@ -143,6 +146,14 @@ func _sign(v: TowerView, x: int, y: int, w: int, h: int) -> void:
 			v.draw_rect(Rect2(a + 1, b + 1, 2, 1), GOLD)
 
 
+func _row(v: TowerView, index: int, rect: Rect2) -> void:
+	if selection == index:
+		v.draw_rect(rect, P[8])
+		_arrow(v, int(rect.position.x) + 5, int(rect.position.y) + 7, 1)
+	elif hovered == index:
+		v.draw_rect(rect, P[3], false, 1)
+
+
 func draw_card(v: TowerView) -> void:
 	var rows := choices()
 	if v.ending:
@@ -152,9 +163,7 @@ func draw_card(v: TowerView) -> void:
 	_strip(v, 151, 29)
 	for i in rows.size():
 		var x := 60 + i * 100
-		if selection == i:
-			v.draw_rect(Rect2(x - 45, 154, 90, 14), P[8])
-			_arrow(v, x - 40, 161, 1)
+		_row(v, i, Rect2(x - 45, 154, 90, 14))
 		v._label(rows[i], x, 165, GOLD if selection == i else WHITE)
 	var hint := "SPACE   Select     TAB   Rooms"
 	if v.chapter > 0 and not v.ending and selection == 0:
@@ -168,9 +177,7 @@ func draw_pause(v: TowerView) -> void:
 	var rows := choices()
 	for i in rows.size():
 		var y := pause_y() + i * 16
-		if selection == i:
-			v.draw_rect(Rect2(86, y - 10, 148, 14), P[8])
-			_arrow(v, 92, y - 3, 1)
+		_row(v, i, Rect2(86, y - 10, 148, 14))
 		v._label(rows[i], 160, y, GOLD if selection == i else WHITE)
 	v._label("ESC  Resume     F11  Full", 160, 139, P[7])
 	if selection == 3:
@@ -324,9 +331,7 @@ func _settings(v: TowerView) -> void:
 	for i in labels.size():
 		var y := ROW_TOP + 10 + i * ROW_HEIGHT
 		var focus := selection == i
-		if focus:
-			v.draw_rect(Rect2(71, y - 10, 178, 14), P[8])
-			_arrow(v, 76, y - 3, 1)
+		_row(v, i, Rect2(71, y - 10, 178, 14))
 		v.draw_string(v.letters, Vector2(88, y), labels[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, GOLD if focus else WHITE)
 		if options:
 			_option_value(v, i, y)
@@ -342,8 +347,7 @@ func _settings(v: TowerView) -> void:
 		v._label("M   Muted" if v.settings.mute else "M   Sound on", 153, 174, GOLD if v.settings.mute else MINT)
 		v._label("T   Quiet tick" if v.settings.quiet else "T   Full tick", 267, 174, MINT)
 	else:
-		if selection == TowerKeys.ACTIONS.size():
-			_arrow(v, 76, 144, 1)
+		_row(v, TowerKeys.ACTIONS.size(), Rect2(71, 137, 178, 14))
 		v._label("Restore defaults", 160, 148, GOLD if selection == TowerKeys.ACTIONS.size() else P[7])
 		var help := "Press a new key" if listening else "ENTER   Change"
 		v._label(message if message else help, 202, 174, GOLD if message or listening else MINT)

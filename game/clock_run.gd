@@ -204,20 +204,10 @@ func _ring_bells(jumped: bool) -> void:
 	if strikes < total:
 		cue.emit("toll" if strikes == 1 else "answer")
 		return
-	history.append(recording.playback(room.backwards, room.mirror))
+	history.append(recording.playback(room))
 	reset_lap()
 	cue.emit("handoff")
 	rewound.emit()
-
-
-func switches_underfoot() -> int:
-	if floor_index == -1:
-		return 0
-	var mask := 0
-	for j in room.plates.size():
-		if room.on_plate(j, pos):
-			mask |= 1 << j
-	return mask
 
 
 func hand_at(tick: int) -> Vector2:
@@ -483,7 +473,7 @@ func advance(axis: float, jump: bool, held: bool) -> void:
 		retry(true)
 		return
 	var before := powered
-	contacts = switches_underfoot()
+	contacts = room.plate_mask(pos) if floor_index >= 0 else 0
 	powered = contacts
 	for echo in history:
 		powered |= echo.switches[echo.sample(time)]

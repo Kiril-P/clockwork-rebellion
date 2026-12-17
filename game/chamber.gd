@@ -60,6 +60,14 @@ func on_plate(index: int, feet: Vector2) -> bool:
 	return distance.x <= plate_half_width and distance.y <= 1.0
 
 
+func plate_mask(feet: Vector2) -> int:
+	var mask := 0
+	for i in plates.size():
+		if on_plate(i, feet):
+			mask |= 1 << i
+	return mask
+
+
 static func rescue_ride() -> Chamber:
 	var gap := Chamber.new(
 		"Rescue",
@@ -346,16 +354,17 @@ static func _glassworks(entrance: Chamber) -> Array[Chamber]:
 	var glass := Chamber.new(
 		"Through glass",
 		Vector2(381, 456),
-		Vector2(861, 294),
-		[Vector3(-12, 456, 528), Vector3(747, 294, 225)],
-		[],
-		"An echo in this glass changes sides."
+		Vector2(873, 294),
+		[Vector3(-12, 456, 492), Vector3(654, 456, 318), Vector3(711, 294, 261)],
+		[Vector2(762, 456)],
+		"Which way does the cat in the glass walk?"
 	)
 	glass.solid_echoes = true
 	glass.mirror = true
-	glass.bell_zone = Rect2(288, 456, 66, 1)
-	glass.hints.append("Stand on gold. The glass makes a step over the gap.")
-	glass.hints.append("Jump from the edge onto your reflection.")
+	glass.plate_half_width = 60
+	glass.bell_zone = Rect2(78, 456, 255, 1)
+	glass.hints.append("Stop when your reflection is on the plate.")
+	glass.hints.append("Jump the gap. Climb your reflection to the door.")
 
 	var march := Chamber.new(
 		"Countermarch",

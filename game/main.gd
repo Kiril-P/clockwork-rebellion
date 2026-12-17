@@ -30,7 +30,7 @@ var focused := true
 
 func _ready() -> void:
 	add_to_group("kit_sim")
-	Kit.sim_version = 14
+	Kit.sim_version = 15
 	view = TowerView.new()
 	add_child(sound)
 	add_child(view)
@@ -357,9 +357,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			var row := menu.hit(event.position)
 			if row == TowerMenu.RESET:
 				row = TowerKeys.ACTIONS.size()
-			if row >= 0 and row != menu.selection:
-				menu.selection = row
-				menu.message = ""
+			# Window focus can generate mouse motion without a deliberate choice.
+			if row != menu.hovered:
+				menu.hovered = row
 				view.queue_redraw()
 	elif event is InputEventMouseButton:
 		if event.button_index != MOUSE_BUTTON_LEFT:
@@ -408,6 +408,7 @@ func _click(at: Vector2) -> void:
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not event.pressed or event.echo or transition > 0:
 		return
+	menu.hovered = -1
 	var key: int = event.keycode
 	var action := save.keys.action_for(key)
 	if menu.listening:

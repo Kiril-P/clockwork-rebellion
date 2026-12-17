@@ -20,21 +20,25 @@ func add(pos: Vector2, frame: int, contacts: int) -> void:
 	switches.append(contacts)
 
 
-func playback(backwards: bool, mirror: bool) -> Recording:
-	if not backwards and not mirror:
+static func reflect(point: Vector2) -> Vector2:
+	return Vector2(960 - point.x, point.y)
+
+
+func playback(room: Chamber) -> Recording:
+	if not room.backwards and not room.mirror:
 		return self
 	var echo := Recording.new()
 	for tick in feet.size():
-		var i := feet.size() - 1 - tick if backwards else tick
+		var i := feet.size() - 1 - tick if room.backwards else tick
 		var point := feet[i]
 		var pose := frames[i]
-		if mirror:
-			point.x = 960.0 - point.x
+		if room.mirror:
+			point = reflect(point)
 			pose = -pose
-		if backwards and absi(pose) >= 9 and absi(pose) < LAND:
+		if room.backwards and absi(pose) >= 9 and absi(pose) < LAND:
 			pose = -pose
-		# Reflections are over open air, opposite the real switch.
-		echo.add(point, pose, 0 if mirror else switches[i])
+		# A reflection can only stand on hardware on its own side.
+		echo.add(point, pose, room.plate_mask(point) if room.mirror else switches[i])
 	return echo
 
 

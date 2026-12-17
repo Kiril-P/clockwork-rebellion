@@ -27,6 +27,8 @@ func _ready() -> void:
 		"practice_save": practice_save,
 		"hall_crossing": hall_crossing,
 		"return_ferry": return_ferry,
+		"undertow": undertow,
+		"through_glass": through_glass,
 		"crossing": crossing,
 		"rescue": rescue,
 		"recovery": recovery,
@@ -182,6 +184,17 @@ func timed_relay() -> void:
 	travel(479)
 	travel(843, true)
 	check(sim.finished, "The recorded pause must keep the door open through the crossing")
+
+	# Doubling back is another solution. Pass over the plate just in time.
+	sim = ClockRun.new(sim.room)
+	travel(493)
+	travel(205)
+	travel(270)
+	travel(48)
+	wait_frames(60)
+	travel(479)
+	travel(843, true)
+	check(sim.finished, "A later passing contact can also open the arch")
 
 
 func late_hand() -> void:
@@ -438,6 +451,49 @@ func return_ferry() -> void:
 	check(sim.finished, "Leap back to the middle door")
 
 
+func undertow() -> void:
+	for solo in [false, true]:
+		sim = ClockRun.new(Chamber.tower()[16])
+		travel(159)
+		wait_frames(85)
+		check(sim.history.is_empty() and sim.lift_x == sim.room.ferry_stop, "The plate calls the ferry")
+		if solo:
+			# Chase the departing platform without braking at the edge.
+			for tick in 74:
+				sim.advance(1, tick == 31, true)
+		else:
+			travel(42)
+			wait_frames(60)
+			travel(267)
+			travel(424, true)
+		wait_frames(175)
+		check(sim.floor_index == 2, "Ride the ferry back out")
+		travel(846, true)
+		travel(858)
+		check(sim.finished and sim.history.size() == int(not solo), "Both ferry routes reach the door")
+
+
+func through_glass() -> void:
+	for ride in [false, true]:
+		sim = ClockRun.new(Chamber.tower()[18])
+		if ride:
+			travel(473)
+			wait_frames(34)
+		travel(198)
+		check(not sim.door_open, "The reflection has no weight before the bell")
+		wait_frames(60)
+		if ride:
+			travel(490, true)
+			wait_frames(95)
+		else:
+			travel(470)
+			travel(745, true)
+			travel(762, true)
+		check(sim.door_open and sim.riding_stack(), "Board in midair or use the reflection as a step")
+		travel(873, true)
+		check(sim.finished, "A mirrored cat stands on the far plate and opens the arch")
+
+
 func crossing() -> void:
 	sim = ClockRun.new(Chamber.tower()[21])
 	travel(168)
@@ -493,13 +549,24 @@ func practice_save() -> void:
 	Kit.user_root = original_root
 	# Simulate the trip in one frame without scheduling a roomful of sounds.
 	game.sound.stop_all()
+	var motion := InputEventMouseMotion.new()
+	motion.position = Vector2(260, 161)
+	motion.relative = Vector2(1, 0)
+	game._unhandled_input(motion)
 	press(game, KEY_ENTER)
 	sim = game.run
+	check(not game.view.opening and not game.view.stopped, "Hovering over Options cannot steal Play")
 	travel(90)
 	wait_frames(100)
 	travel(395)
 	var story := sim
 	var at := sim.time
+	press(game, KEY_H)
+	for frame in 30:
+		game._physics_process(ClockRun.DT)
+	check(sim.time == at, "Reading a clue cannot spend the remaining lap")
+	press(game, KEY_D)
+	check(game.view.hint_level == 0, "A movement key dismisses the clue immediately")
 	press(game, KEY_TAB)
 	var hall := game.menu.hall
 	var lower := hall.pos
