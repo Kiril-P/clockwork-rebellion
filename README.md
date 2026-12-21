@@ -1,46 +1,100 @@
 # Clockwork Rebellion
 
-Hold left until the second bell. Release, then run right. A blue cat repeats your walk and opens the door for you. In the next room you can jump on its back. Four floors, six rooms each. One player, keyboard, local progress.
+A puzzle game about a cat that can stand on its own past.
 
-Open `project.godot` in Godot 4.7.2. Press F5 for the story. Space or a click opens the tower at the last saved room. Press Tab to explore the tower. Run up to an arch and press Enter. Climb the stairs or jump again in midair to spring off your echo. Step onto the mint end of the clock hand and ride it to the opposite stair. Press S or Down to drop. Run off either edge to reach another floor. You can also click a floor arrow or a door. A gold marker shows the story checkpoint. Mint thresholds show the rooms you’ve cleared.
+![In Rescue, the cat jumps from the lower ledge. On the next lap its blue echo catches it in midair.](docs/gameplay/rescue.gif)
 
-Picking another door holds the current story lap in memory, even mid-jump. Clear the practice room to return to the gallery, then press Esc to resume the story. To leave a practice room early, choose **Back to story** on the pause menu. Quitting resumes the story from its last checkpoint.
+*Rescue, room 8. Make the jump from below. Then leap from the balcony and catch yourself.*
 
-For a separate practice save, open [Rescue](scenes/rescue.tscn) to catch a falling cat, [Three High](scenes/three_high.tscn) to ride two stacked echoes, or [Three Bells](scenes/three_bells.tscn) for a three-room run. Press F6 to play the selected scene. Each route keeps its own save. The clock waits for your first move on each lap.
+The clock turns once every ten seconds. When the last bell rings, you’re back at the start. Move, and a blue cat repeats your run, down to the pauses between steps.
 
-| Input | Action |
+At first you need a second pair of paws to hold a switch. By the top of the tower, you’ll be riding your reflection and playing a fall backwards. Somewhere inside, someone is still winding the clock.
+
+## Play
+
+[Download the source](https://github.com/Kiril-P/clockwork-rebellion/archive/refs/heads/main.zip), unzip it and import [project.godot](project.godot) in **Godot 4.7.2**. Press **F5**, then **Space**. Use **A** and **D** to run and **Space** to jump.
+
+Press **Tab** to visit any of the 24 rooms across four floors. Your progress and settings save locally.
+
+<details>
+<summary>Keyboard controls</summary>
+
+| Action | Keyboard |
 | --- | --- |
-| A / D or arrows | Move. If you hold both directions, the last one wins. |
-| Space, W or Up | Tap for a short jump or hold for up to 0.2 seconds for more height. |
-| R / Backspace | Retry the lap with echoes intact / remove the newest echo. Both work from pause. |
-| H | Freeze the lap to read a clue. Press H for more or to close. Moving or jumping resumes play. |
-| Esc | Pause, go back or resume. Choose **Restart room** to clear its echoes. |
-| Tab | Open or close Rooms. In the hall, press Jump twice to echo jump or S / Down to drop through a platform. |
-| Q / E or Page Up / Page Down | Change floors in Rooms, even during a jump. |
-| Enter | Enter a door in the hall. In a puzzle, just run through the lit door. Enter or Space selects items in other menus. |
-| M / T / V | Toggle sound, quieter ticking or reduced motion |
-| F11 or Alt + Enter | Toggle fullscreen where the host permits |
+| Run | **A** / **D** or **←** / **→** |
+| Jump | **Space**, **W** or **↑** · Hold for height |
+| Retry with your echoes | **R** |
+| Remove the last echo | **Backspace** |
+| Pause for a clue | **H** |
+| Explore the tower | **Tab** · **Enter** at a door |
+| Pause and options | **Esc** |
 
-**Options** adjusts music, bells and ticking independently. Open **Controls**, select an action and press a key. Assigning a key that is already in use swaps the two bindings. Esc cancels. The arrows and W remain available as alternatives unless reassigned. Controls, volume, mute, quiet ticking and motion preferences save immediately.
+</details>
 
-After a fall, move or jump to cut the rewind short. Hold a direction and press R to start running immediately. A fall or a bell waits for a new press, so you can keep holding the direction and tap jump when you’re ready.
+<details>
+<summary>First room, bells and retries</summary>
 
-A gold bell records. Its dots count the strikes. Jump from the arrow marks, or stay on flat gold until the last toll. A wired plate without a bell only works while a cat stands on it. Stripes show a preview. A solid mint bar can carry you. The tower lights up and the ticking gains a new part as you climb. After the last room, wait for the ticking to return. Space or a click starts another climb.
+Hold left through two bells. Let go, then run right. Your echo walks left to open the door for you.
+
+- The dots over a gold bell count its tolls. Stay on flat gold or jump from the arrows. A silver plate without a bell only works while a cat stands on it.
+- A striped cat previews your route. A solid mint bar is a surface you can land on. Keep holding your direction to balance, then jump or steer again to leave.
+- After a fall, move or jump to cut the rewind short. **R** retries immediately. **Restart room** in the pause menu clears all echoes.
+- **H** freezes the clock. Press it again for another clue or move to resume.
+
+</details>
+
+<details>
+<summary>Room picker, practice and settings</summary>
+
+In the hall, jump twice to spring off an echo, ride the clock hand or press **S** / **↓** to drop. Run off either edge or use **Q** / **E** to change floors. You can also click a door. Gold marks your story checkpoint and mint marks completed rooms.
+
+Visit another room and the game holds your story lap in memory, even mid-jump. After a clear, press **Esc** in the hall to resume. To leave early, choose **Back to story** from pause.
+
+**Options** lets you remap keys and mix the music, bells and ticking separately. **M** toggles sound, **T** softens the ticking, **V** reduces motion and **F11** toggles fullscreen.
+
+</details>
+
+## Inside the tower
+
+| Three High | Through Glass |
+| :---: | :---: |
+| ![Two blue cats stack beneath the rider and spring up to the high door.](docs/gameplay/three-high.gif) | ![A reflection retraces the cat’s turn in the opposite direction, carrying it across the gap.](docs/gameplay/through-glass.gif) |
+| Ride an echo riding an echo. | Walk away from the gap to send your reflection across. |
+| **The Long Hand** | **The Belfry** |
+| ![The cat rides a clock hand while its echo holds the switch below.](docs/gameplay/long-hand.png) | ![Six numbered arches surround the rideable clock hand in the second-floor hall.](docs/gameplay/rooms.png) |
+| Catch the hand at six o’clock. Jump off at nine. | Pick a door from the clock stairs. |
+
+To practise a single trick, open [Rescue](scenes/rescue.tscn) or [Three High](scenes/three_high.tscn) in Godot and press **F6**. [Three Bells](scenes/three_bells.tscn) strings together three puzzles from different floors. Each scene keeps its own save.
 
 ## Run checks and export
 
-Use Python 3.10 or later for the test runner and Godot with matching export templates. Set `GODOT` to its path. Run from the project root.
+<details>
+<summary>Godot 4.7.2 · Python 3.10+ · Web and macOS builds</summary>
+
+Run from the project root. If Godot is on your path, use `export GODOT=godot`. For the standard macOS installation, use `export GODOT=/Applications/Godot.app/Contents/MacOS/Godot`.
 
 ```sh
+"$GODOT" --headless --import
 python3 addons/kit/cli/kit.py test --full --shards 1
+```
+
+With matching Godot export templates installed, choose the preset for your platform.
+
+```sh
 mkdir -p build/web
 touch build/.gdignore
 "$GODOT" --headless --export-release Web
 "$GODOT" --headless --export-release macOS
 ```
 
-Serve `build/web` over HTTP to play locally. For [itch.io](https://itch.io/docs/creators/html5), zip the contents with `index.html` at the root, include the [credits](assets/credits.txt) and [Godot notices](https://godotengine.org/license), and mark the ZIP for browser play. The build is single-threaded. Use a 960×540 embed with the fullscreen button and a keyboard. The local macOS export uses ad hoc signing.
+Serve `build/web` over HTTP to play in a browser. The macOS preset produces a locally signed app.
 
-[Design and spoilers](docs/design.md) · [Visual direction](docs/decisions.md) · [Credits and asset licenses](assets/credits.txt)
+</details>
 
-Private playtest. AI-assisted code and artwork make it ineligible for [Godot Wild Jam #100](https://itch.io/jam/godot-wild-jam-100).
+## Credits
+
+The cat is adapted from [OboroPixel’s Free Cat Character Animations](https://oboropixel.itch.io/character-animations). [Daniel Linssen](https://managore.itch.io/m5x7) made the m5x7 font. The soundtrack pairs original bells and music with sounds from [Kenney](https://kenney.nl/assets/impact-sounds).
+
+OpenAI Codex assisted with design, code, writing and testing. The scenery, platforms and machinery use artwork generated with OpenAI ImageGen and adapted to a 16-colour palette.
+
+[Credits and asset terms](assets/credits.txt) · [Pixel art workshop](docs/pixel-sources.md) · [Room designs and solutions](docs/design.md) · [Visual decisions](docs/decisions.md)
