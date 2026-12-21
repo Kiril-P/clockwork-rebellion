@@ -1,0 +1,5 @@
+.godot/
+.kit/
+build/
+.DS_Store
+*.tmp

@@ -1,0 +1,7 @@
+{
+  "game": "clockwork-rebellion",
+  "test_scene": "res://tests/run_tests.tscn",
+  "play_scene": "res://scenes/main.tscn",
+  "smoke_budget": 35,
+  "web_preset": "Web"
+}

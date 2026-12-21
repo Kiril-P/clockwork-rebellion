@@ -1,0 +1,13 @@
+Clockwork Rebellion
+
+Made with Godot Engine 4.7.2. https://godotengine.org/license
+
+Bell collar adapts Free Cat Character Animations by OboroPixel.
+The pack permits modification and game use. Please get the original from the artist.
+https://oboropixel.itch.io/character-animations
+Lettering: m5x7 by Daniel Linssen (CC0).
+https://managore.itch.io/m5x7
+Sound: original tuned bronze chimes, clock and music box arrangement with foley from Kenney Impact Sounds and RPG Audio (CC0).
+https://kenney.nl/assets/impact-sounds
+https://kenney.nl/assets/rpg-audio
+Static scenery, platform and mechanism atlases: generated with OpenAI ImageGen based on the selected tower concept. Design, code, copy and testing developed with OpenAI Codex.

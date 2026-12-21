@@ -1,0 +1,6 @@
+#!/bin/sh
+# godot-kit CLI shim: `sh addons/kit/cli/kit <command>` from the game's root. See kit.py.
+here=$(dirname "$0")
+py=$(command -v python3 || command -v python)
+case "$(uname -s)" in MINGW*|MSYS*) py=$(command -v python || command -v python3);; esac
+exec "$py" "$here/kit.py" "$@"
